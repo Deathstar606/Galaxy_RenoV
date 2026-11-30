@@ -1,42 +1,39 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Container, Row, Col } from "reactstrap";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import MapTracker from "../Admin Forms/MapTracker";
-import "maplibre-gl/dist/maplibre-gl.css";
 import {
   FaMapMarkerAlt,
+  FaTools,
   FaClock,
   FaTruck,
-  FaTools,
-  FaTimes,
   FaReceipt,
+  FaTimes,
   FaArrowRight,
 } from "react-icons/fa";
 import { io } from "socket.io-client";
 import { baseUrl } from "../shared/baseurl";
 import axios from "axios";
 
-const socket = io(baseUrl.replace(/\/$/, ""));
-
 const STATUS_STYLES = {
-  pending: {
-    label: "Pending",
-    bg: "rgba(245, 158, 11, 0.14)",
-    color: "#b45309",
-    dot: "#f59e0b",
-  },
-  in_progress: {
-    label: "In Progress",
-    bg: "rgba(0, 8, 76, 0.1)",
-    color: "#00084c",
-    dot: "#b61414",
-  },
   completed: {
     label: "Completed",
     bg: "rgba(21, 128, 61, 0.12)",
     color: "#15803d",
     dot: "#16a34a",
+  },
+  in_progress: {
+    label: "Live Tracking Active",
+    bg: "rgba(0, 8, 76, 0.1)",
+    color: "#00084c",
+    dot: "#00084c",
+  },
+  pending: {
+    label: "Pending Dispatch",
+    bg: "rgba(180, 83, 9, 0.12)",
+    color: "#b45309",
+    dot: "#d97706",
   },
 };
 
@@ -44,6 +41,12 @@ const ClientDashboard = () => {
   const [rentals, setRentals] = useState([]);
   const [activeTrackingId, setActiveTrackingId] = useState(null);
   const [toolLocation, setToolLocation] = useState(null);
+  const [activeTrackingMeta, setActiveTrackingMeta] = useState({
+    trackingStatus: "pending",
+    destination: null,
+  });
+
+  const socketRef = useRef(null);
 
   useEffect(() => {
     const fetchAndSyncRentals = async () => {
@@ -62,12 +65,14 @@ const ClientDashboard = () => {
               const response = await axios.get(
                 `${baseUrl}rents/${rent._id}/trackstat`
               );
-              return { ...rent, trackingStatus: response.data.trackingStatus };
+              return {
+                ...rent,
+                trackingStatus: response.data.trackingStatus,
+                tracking: response.data.tracking,
+                destination: response.data.destination,
+              };
             } catch (err) {
-              console.error(
-                `Failed to fetch status for rent ID: ${rent._id}`,
-                err
-              );
+              console.error(`Failed to fetch status for rent ID: ${rent._id}`, err);
               return rent;
             }
           })
@@ -85,22 +90,119 @@ const ClientDashboard = () => {
   }, []);
 
   useEffect(() => {
-    if (!activeTrackingId) return;
+    if (!activeTrackingId) return undefined;
 
+    let cancelled = false;
+
+    const pullLatestFromServer = async () => {
+      try {
+        const res = await axios.get(`${baseUrl}rents/${activeTrackingId}/trackstat`);
+        if (cancelled) return;
+        const { trackingStatus, tracking, destination } = res.data || {};
+        setActiveTrackingMeta({
+          trackingStatus: trackingStatus || "pending",
+          destination: destination || null,
+        });
+        if (
+          tracking?.currentLocation &&
+          typeof tracking.currentLocation.latitude === "number" &&
+          typeof tracking.currentLocation.longitude === "number"
+        ) {
+          setToolLocation(tracking.currentLocation);
+        }
+        setRentals((prev) =>
+          prev.map((r) =>
+            r._id === activeTrackingId ? { ...r, trackingStatus } : r
+          )
+        );
+      } catch (err) {
+        console.warn("Tracking poll warning:", err.message);
+      }
+    };
+
+    // 1. Immediately hydrate persisted coordinates from MongoDB
+    pullLatestFromServer();
+
+    // 2. Hybrid real-time Socket.IO subscription
+    if (!socketRef.current) {
+      socketRef.current = io(baseUrl.replace(/\/$/, ""), {
+        transports: ["websocket", "polling"],
+      });
+    }
+    const socket = socketRef.current;
     socket.emit("joinTrackingRoom", activeTrackingId);
 
-    socket.on("locationUpdated", (data) => {
-      const { latitude, longitude } = data;
-      setToolLocation({ latitude, longitude });
-    });
+    const onLocationUpdated = (data) => {
+      if (
+        data &&
+        typeof data.latitude === "number" &&
+        typeof data.longitude === "number"
+      ) {
+        setToolLocation({
+          latitude: data.latitude,
+          longitude: data.longitude,
+          updatedAt: data.updatedAt || new Date().toISOString(),
+        });
+        if (data.trackingStatus) {
+          setActiveTrackingMeta((prev) => ({
+            ...prev,
+            trackingStatus: data.trackingStatus,
+          }));
+        }
+      }
+    };
+
+    const onStatusUpdated = (data) => {
+      if (data?.trackingStatus) {
+        setActiveTrackingMeta((prev) => ({
+          ...prev,
+          trackingStatus: data.trackingStatus,
+        }));
+        setRentals((prev) =>
+          prev.map((r) =>
+            r._id === activeTrackingId
+              ? { ...r, trackingStatus: data.trackingStatus }
+              : r
+          )
+        );
+      }
+    };
+
+    socket.on("locationUpdated", onLocationUpdated);
+    socket.on("statusUpdated", onStatusUpdated);
+
+    // 3. Resilient 4-second REST polling fallback (works even if WebSockets drop)
+    const pollInterval = setInterval(pullLatestFromServer, 4000);
 
     return () => {
-      socket.off("locationUpdated");
+      cancelled = true;
+      clearInterval(pollInterval);
+      socket.emit("leaveTrackingRoom", activeTrackingId);
+      socket.off("locationUpdated", onLocationUpdated);
+      socket.off("statusUpdated", onStatusUpdated);
     };
   }, [activeTrackingId]);
 
-  const handleOpenTracker = (id) => {
-    setActiveTrackingId(id);
+  useEffect(() => {
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleOpenTracker = (rent) => {
+    setActiveTrackingId(rent._id);
+    setActiveTrackingMeta({
+      trackingStatus: rent.trackingStatus || "pending",
+      destination: rent.destination || null,
+    });
+    if (rent.tracking?.currentLocation?.latitude) {
+      setToolLocation(rent.tracking.currentLocation);
+    } else {
+      setToolLocation(null);
+    }
   };
 
   const handleCloseTracker = () => {
@@ -109,14 +211,14 @@ const ClientDashboard = () => {
   };
 
   return (
-    <div style={{ backgroundColor: "#f8fafc", minHeight: "78vh", paddingBottom: "4.5rem" }}>
-      {/* Consistent Brand Header */}
+    <div style={{ backgroundColor: "#f8fafc", minHeight: "100vh", paddingBottom: "4rem" }}>
       <div
-        className="text-center pb-5"
+        className="text-center"
         style={{
           background: "linear-gradient(135deg, #00084c 0%, #0d1b6e 100%)",
           color: "#ffffff",
-          paddingTop: "clamp(6.5rem, 10vw, 7.75rem)",
+          paddingTop: "7.5rem",
+          paddingBottom: "4rem",
         }}
       >
         <Container style={{ maxWidth: "1180px" }}>
@@ -298,7 +400,7 @@ const ClientDashboard = () => {
 
                     <button
                       type="button"
-                      onClick={() => handleOpenTracker(rent._id)}
+                      onClick={() => handleOpenTracker(rent)}
                       className="w-100 d-inline-flex align-items-center justify-content-center py-2 px-4"
                       style={{
                         gap: "8px",
@@ -376,7 +478,11 @@ const ClientDashboard = () => {
                 <span>Close Tracking</span>
               </button>
 
-              <MapTracker toolLocation={toolLocation} />
+              <MapTracker
+                toolLocation={toolLocation}
+                trackingStatus={activeTrackingMeta.trackingStatus}
+                destination={activeTrackingMeta.destination}
+              />
             </motion.div>
           </motion.div>
         )}

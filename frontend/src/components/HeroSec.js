@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Container } from "reactstrap";
 import {
@@ -7,11 +8,16 @@ import {
   FaArrowRight,
   FaStar,
   FaChevronDown,
+  FaTimes,
+  FaSearchMinus,
 } from "react-icons/fa";
 
 import heroKitchen from "../images/hero/hero_1_kitchen_flooring.jpg";
 import heroDeck from "../images/hero/hero_2_deck_restoration.jpg";
 import heroLiving from "../images/hero/hero_3_living_room_tv_door.jpg";
+import ServiceModal from "./ServiceModal";
+import { searchServicesByRegex } from "../shared/serviceSearch";
+import { resolveImageUrl } from "../shared/imageHelpers";
 
 const heroSlides = [
   {
@@ -31,27 +37,105 @@ const heroSlides = [
   },
 ];
 
-const HeroSec = () => {
+const HeroSec = ({ services }) => {
   const [slideIndex, setSlideIndex] = useState(0);
   const [projectQuery, setProjectQuery] = useState("");
   const [postalInput, setPostalInput] = useState("Toronto & GTA");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [selectedService, setSelectedService] = useState(null);
+  const [dropdownCoords, setDropdownCoords] = useState(null);
+  const searchWrapperRef = useRef(null);
+  const dropdownRef = useRef(null);
+
+  const serviceList = useMemo(() => services?.services || [], [services]);
+
+  const matchedServices = useMemo(
+    () => searchServicesByRegex(projectQuery, serviceList),
+    [projectQuery, serviceList]
+  );
+
+  const showDropdown = isSearchFocused && projectQuery.trim().length > 0;
+
+  const updateDropdownPosition = useCallback(() => {
+    if (!searchWrapperRef.current) return;
+    const rect = searchWrapperRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - 14;
+    const spaceAbove = rect.top - 78;
+    const openUpward = spaceBelow < 250 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(180, Math.min(340, openUpward ? spaceAbove : spaceBelow));
+
+    setDropdownCoords({
+      left: rect.left,
+      width: rect.width,
+      top: openUpward ? undefined : rect.bottom + 10,
+      bottom: openUpward ? window.innerHeight - rect.top + 10 : undefined,
+      openUpward,
+      maxHeight,
+    });
+  }, []);
 
   useEffect(() => {
-    // 3.8s slow zoom -> 1.6s pause at peak zoom -> fluid 0.95s crossfade
     const timer = setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % heroSlides.length);
     }, 5400);
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      const inSearch = searchWrapperRef.current && searchWrapperRef.current.contains(e.target);
+      const inDropdown = dropdownRef.current && dropdownRef.current.contains(e.target);
+      if (!inSearch && !inDropdown) {
+        setIsSearchFocused(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("touchstart", handleOutsideClick, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("touchstart", handleOutsideClick);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!showDropdown) return undefined;
+    updateDropdownPosition();
+    const handleScrollOrResize = () => {
+      if (window.scrollY > 120) {
+        setIsSearchFocused(false);
+        return;
+      }
+      updateDropdownPosition();
+    };
+    window.addEventListener("resize", handleScrollOrResize);
+    window.addEventListener("scroll", handleScrollOrResize, { passive: true });
+    return () => {
+      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("scroll", handleScrollOrResize);
+    };
+  }, [showDropdown, projectQuery, matchedServices.length, updateDropdownPosition]);
+
   const scrollToServices = (e) => {
     if (e) e.preventDefault();
+    if (projectQuery.trim() && matchedServices.length === 1) {
+      setSelectedService(matchedServices[0]);
+      setIsSearchFocused(false);
+      return;
+    }
+    if (projectQuery.trim() && matchedServices.length > 1) {
+      setIsSearchFocused(true);
+      return;
+    }
     const el = document.getElementById("serve");
     if (el) {
       const top = el.getBoundingClientRect().top + window.scrollY - 72;
       window.scrollTo({ top, behavior: "smooth" });
     }
+  };
+
+  const handleSelectMatchedService = (service) => {
+    setSelectedService(service);
+    setIsSearchFocused(false);
   };
 
   const activeSlide = heroSlides[slideIndex];
@@ -169,134 +253,156 @@ const HeroSec = () => {
               Expert home services &amp; pro-grade tool rentals across the GTA.
             </motion.p>
 
-            {/* Transparent Liquid-Glass Search Bar (Solidifies smoothly on focus) */}
-            <motion.form
-              onSubmit={scrollToServices}
-              onFocus={() => setIsSearchFocused(true)}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget)) {
-                  setIsSearchFocused(false);
-                }
-              }}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.16 }}
-              className={`liquid-glass-search mb-4 ${isSearchFocused ? "is-focused" : ""}`}
-              style={{ maxWidth: "570px" }}
+            {/* Transparent Liquid-Glass Search Bar + Regex Dropdown */}
+            <div
+              ref={searchWrapperRef}
+              style={{ position: "relative", maxWidth: "570px", zIndex: 30 }}
+              className="mb-4"
             >
-              <div className="liquid-glass-search-inner">
-                <div
-                  className="d-flex align-items-center pb-2 mb-2"
-                  style={{
-                    gap: "10px",
-                    borderBottom: isSearchFocused
-                      ? "1px solid rgba(0, 8, 76, 0.1)"
-                      : "1px solid rgba(255, 255, 255, 0.25)",
-                  }}
-                >
-                  <FaSearch
-                    style={{
-                      color: isSearchFocused ? "#00084c" : "#ffffff",
-                      opacity: isSearchFocused ? 0.75 : 0.9,
-                      flexShrink: 0,
-                      transition: "color 0.25s ease",
-                    }}
-                    size={15}
-                  />
-                  <input
-                    type="text"
-                    value={projectQuery}
-                    onChange={(e) => setProjectQuery(e.target.value)}
-                    placeholder="What project can we help with?"
-                    aria-label="Describe your project or service"
-                    className="liquid-glass-input"
-                    style={{
-                      border: "none",
-                      outline: "none",
-                      background: "transparent",
-                      width: "100%",
-                      fontSize: "0.96rem",
-                      color: isSearchFocused ? "#0f172a" : "#ffffff",
-                      fontWeight: "500",
-                      transition: "color 0.25s ease",
-                    }}
-                  />
-                </div>
-
-                <div
-                  className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between"
-                  style={{ gap: "10px" }}
-                >
+              <motion.form
+                onSubmit={scrollToServices}
+                onFocus={() => setIsSearchFocused(true)}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.16 }}
+                className={`liquid-glass-search ${isSearchFocused ? "is-focused" : ""}`}
+              >
+                <div className="liquid-glass-search-inner">
                   <div
-                    className="d-flex align-items-center px-3 py-2"
+                    className="d-flex align-items-center pb-2 mb-2"
                     style={{
-                      backgroundColor: isSearchFocused
-                        ? "#f1f5f9"
-                        : "rgba(255, 255, 255, 0.16)",
-                      border: isSearchFocused
-                        ? "1px solid transparent"
-                        : "1px solid rgba(255, 255, 255, 0.26)",
-                      borderRadius: "999px",
-                      gap: "8px",
-                      minWidth: "160px",
-                      transition: "all 0.25s ease",
+                      gap: "10px",
+                      borderBottom: isSearchFocused
+                        ? "1px solid rgba(0, 8, 76, 0.1)"
+                        : "1px solid rgba(255, 255, 255, 0.25)",
                     }}
                   >
-                    <FaMapMarkerAlt
+                    <FaSearch
                       style={{
-                        color: isSearchFocused ? "#b61414" : "#f1593a",
+                        color: isSearchFocused ? "#00084c" : "#ffffff",
+                        opacity: isSearchFocused ? 0.75 : 0.9,
                         flexShrink: 0,
+                        transition: "color 0.25s ease",
                       }}
-                      size={13}
+                      size={15}
                     />
                     <input
                       type="text"
-                      value={postalInput}
-                      onChange={(e) => setPostalInput(e.target.value)}
-                      aria-label="Service location"
-                      placeholder="Postal code"
+                      value={projectQuery}
+                      onChange={(e) => {
+                        setProjectQuery(e.target.value);
+                        setIsSearchFocused(true);
+                      }}
+                      placeholder="What project can we help with? (e.g. leaking tank, mount TV...)"
+                      aria-label="Describe your project or service"
                       className="liquid-glass-input"
                       style={{
                         border: "none",
                         outline: "none",
                         background: "transparent",
                         width: "100%",
-                        fontSize: "0.86rem",
-                        fontWeight: "600",
-                        color: isSearchFocused ? "#1e293b" : "#ffffff",
+                        fontSize: "0.96rem",
+                        color: isSearchFocused ? "#0f172a" : "#ffffff",
+                        fontWeight: "500",
                         transition: "color 0.25s ease",
                       }}
                     />
+                    {projectQuery && (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setProjectQuery("")}
+                        style={{
+                          border: "none",
+                          background: "transparent",
+                          color: isSearchFocused ? "#64748b" : "#ffffff",
+                          cursor: "pointer",
+                          padding: "2px 4px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                        }}
+                      >
+                        <FaTimes size={13} />
+                      </button>
+                    )}
                   </div>
 
-                  <button
-                    type="submit"
-                    className="d-inline-flex align-items-center justify-content-center flex-grow-1"
-                    style={{
-                      border: isSearchFocused
-                        ? "none"
-                        : "1px solid rgba(255, 255, 255, 0.35)",
-                      borderRadius: "999px",
-                      padding: "10px 22px",
-                      background: isSearchFocused
-                        ? "linear-gradient(135deg, #00084c 0%, #16237a 100%)"
-                        : "rgba(0, 8, 76, 0.72)",
-                      backdropFilter: "blur(10px)",
-                      color: "#ffffff",
-                      fontWeight: "700",
-                      fontSize: "0.92rem",
-                      gap: "8px",
-                      cursor: "pointer",
-                      boxShadow: "0 8px 22px rgba(0, 8, 76, 0.25)",
-                      transition: "all 0.25s ease",
-                    }}
+                  <div
+                    className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between"
+                    style={{ gap: "10px" }}
                   >
-                    <span>Explore Services</span>
-                    <FaArrowRight size={12} />
-                  </button>
+                    <div
+                      className="d-flex align-items-center px-3 py-2"
+                      style={{
+                        backgroundColor: isSearchFocused
+                          ? "#f1f5f9"
+                          : "rgba(255, 255, 255, 0.16)",
+                        border: isSearchFocused
+                          ? "1px solid transparent"
+                          : "1px solid rgba(255, 255, 255, 0.26)",
+                        borderRadius: "999px",
+                        gap: "8px",
+                        minWidth: "160px",
+                        transition: "all 0.25s ease",
+                      }}
+                    >
+                      <FaMapMarkerAlt
+                        style={{
+                          color: isSearchFocused ? "#b61414" : "#f1593a",
+                          flexShrink: 0,
+                        }}
+                        size={13}
+                      />
+                      <input
+                        type="text"
+                        value={postalInput}
+                        onChange={(e) => setPostalInput(e.target.value)}
+                        aria-label="Service location"
+                        placeholder="Postal code"
+                        className="liquid-glass-input"
+                        style={{
+                          border: "none",
+                          outline: "none",
+                          background: "transparent",
+                          width: "100%",
+                          fontSize: "0.86rem",
+                          fontWeight: "600",
+                          color: isSearchFocused ? "#1e293b" : "#ffffff",
+                          transition: "color 0.25s ease",
+                        }}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="d-inline-flex align-items-center justify-content-center flex-grow-1"
+                      style={{
+                        border: isSearchFocused
+                          ? "none"
+                          : "1px solid rgba(255, 255, 255, 0.35)",
+                        borderRadius: "999px",
+                        padding: "10px 22px",
+                        background: isSearchFocused
+                          ? "linear-gradient(135deg, #00084c 0%, #16237a 100%)"
+                          : "rgba(0, 8, 76, 0.72)",
+                        backdropFilter: "blur(10px)",
+                        color: "#ffffff",
+                        fontWeight: "700",
+                        fontSize: "0.92rem",
+                        gap: "8px",
+                        cursor: "pointer",
+                        boxShadow: "0 8px 22px rgba(0, 8, 76, 0.25)",
+                        transition: "all 0.25s ease",
+                      }}
+                    >
+                      <span>Explore Services</span>
+                      <FaArrowRight size={12} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </motion.form>
+              </motion.form>
+
+            </div>
 
             {/* Compact Trust Row */}
             <motion.div
@@ -321,10 +427,10 @@ const HeroSec = () => {
 
               <div>
                 <div style={{ color: "#ffffff", fontSize: "1.3rem", fontWeight: "800" }}>
-                  14+
+                  {serviceList.length || 14}+
                 </div>
                 <div style={{ color: "rgba(226, 232, 240, 0.85)", fontSize: "0.78rem" }}>
-                  Services
+                  Home services
                 </div>
               </div>
 
@@ -340,7 +446,7 @@ const HeroSec = () => {
           </div>
         </Container>
 
-        {/* Bottom-Right Frosted Caption Badge */}
+        {/* Bottom-Right Frosted Caption Badge for Active Finished Work */}
         <div
           className="d-none d-md-block"
           style={{
@@ -353,10 +459,10 @@ const HeroSec = () => {
           <AnimatePresence mode="wait">
             <motion.div
               key={slideIndex}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.4 }}
+              transition={{ duration: 0.45 }}
               className="liquid-glass-badge"
               style={{
                 padding: "9px 15px",
@@ -371,6 +477,7 @@ const HeroSec = () => {
                   fontWeight: "800",
                   letterSpacing: "1.3px",
                   textTransform: "uppercase",
+                  color: "#f8fafc",
                 }}
               >
                 {activeSlide.category}
@@ -383,37 +490,193 @@ const HeroSec = () => {
         </div>
 
         {/* Bottom-Center Scroll Indicator */}
-        <button
-          type="button"
-          onClick={scrollToServices}
-          aria-label="Scroll to services"
-          style={{
-            position: "absolute",
-            bottom: "20px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            zIndex: 3,
-            background: "rgba(255, 255, 255, 0.14)",
-            backdropFilter: "blur(10px)",
-            border: "1px solid rgba(255, 255, 255, 0.3)",
-            width: "38px",
-            height: "38px",
-            borderRadius: "50%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#ffffff",
-            cursor: "pointer",
-          }}
-        >
-          <motion.div
-            animate={{ y: [0, 4, 0] }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+        {!showDropdown && (
+          <button
+            type="button"
+            onClick={scrollToServices}
+            aria-label="Scroll to services"
+            style={{
+              position: "absolute",
+              bottom: "18px",
+              left: "50%",
+              transform: "translateX(-50%)",
+              zIndex: 3,
+              background: "rgba(255, 255, 255, 0.14)",
+              backdropFilter: "blur(10px)",
+              border: "1px solid rgba(255, 255, 255, 0.3)",
+              width: "36px",
+              height: "36px",
+              borderRadius: "50%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#ffffff",
+              cursor: "pointer",
+            }}
           >
-            <FaChevronDown size={14} />
-          </motion.div>
-        </button>
+            <motion.div
+              animate={{ y: [0, 4, 0] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <FaChevronDown size={13} />
+            </motion.div>
+          </button>
+        )}
       </section>
+
+      {/* Portaled Regex Search Suggestion Dropdown (never clipped on xs screens) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {showDropdown && dropdownCoords && (
+              <motion.div
+                ref={dropdownRef}
+                initial={{
+                  opacity: 0,
+                  y: dropdownCoords.openUpward ? 8 : -8,
+                  scale: 0.98,
+                }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{
+                  opacity: 0,
+                  y: dropdownCoords.openUpward ? 6 : -6,
+                  scale: 0.98,
+                }}
+                transition={{ duration: 0.2 }}
+                role="listbox"
+                aria-label="Matching services"
+                style={{
+                  position: "fixed",
+                  left: `${dropdownCoords.left}px`,
+                  width: `${dropdownCoords.width}px`,
+                  top:
+                    dropdownCoords.top !== undefined
+                      ? `${dropdownCoords.top}px`
+                      : undefined,
+                  bottom:
+                    dropdownCoords.bottom !== undefined
+                      ? `${dropdownCoords.bottom}px`
+                      : undefined,
+                  maxHeight: `${dropdownCoords.maxHeight}px`,
+                  overflowY: "auto",
+                  background: "rgba(255, 255, 255, 0.97)",
+                  backdropFilter: "blur(22px) saturate(170%)",
+                  WebkitBackdropFilter: "blur(22px) saturate(170%)",
+                  borderRadius: "18px",
+                  border: "1px solid rgba(0, 8, 76, 0.14)",
+                  boxShadow: "0 24px 60px rgba(0, 8, 76, 0.32)",
+                  zIndex: 1050,
+                  padding: "8px",
+                }}
+              >
+                {matchedServices.length > 0 ? (
+                  matchedServices.map((svc) => (
+                    <button
+                      key={svc._id || svc.name}
+                      type="button"
+                      role="option"
+                      aria-selected="false"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleSelectMatchedService(svc)}
+                      className="w-100 d-flex align-items-center justify-content-between text-left"
+                      style={{
+                        border: "none",
+                        background: "transparent",
+                        borderRadius: "12px",
+                        padding: "10px 12px",
+                        gap: "10px",
+                        cursor: "pointer",
+                        transition: "background-color 0.18s ease",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = "rgba(0, 8, 76, 0.06)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = "transparent";
+                      }}
+                    >
+                      <div className="d-flex align-items-center" style={{ gap: "12px", minWidth: 0 }}>
+                        <img
+                          src={resolveImageUrl(svc.mainImg)}
+                          alt={svc.name}
+                          style={{
+                            width: "44px",
+                            height: "44px",
+                            borderRadius: "10px",
+                            objectFit: "cover",
+                            flexShrink: 0,
+                          }}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontWeight: "700",
+                              fontSize: "0.93rem",
+                              color: "#00084c",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {svc.name}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: "0.78rem",
+                              color: "#475569",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {svc._tagline || svc.description}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className="d-inline-flex align-items-center flex-shrink-0"
+                        style={{
+                          gap: "4px",
+                          fontSize: "0.78rem",
+                          fontWeight: "700",
+                          color: "#b61414",
+                        }}
+                      >
+                        <span className="d-none d-sm-inline">Configure</span>
+                        <FaArrowRight size={11} />
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div
+                    className="d-flex flex-column align-items-center justify-content-center text-center py-4 px-3"
+                    style={{ color: "#475569" }}
+                  >
+                    <FaSearchMinus size={22} style={{ color: "#94a3b8" }} className="mb-2" />
+                    <div style={{ fontWeight: "700", color: "#0f172a", fontSize: "0.94rem" }}>
+                      No such services are available
+                    </div>
+                    <div style={{ fontSize: "0.8rem", color: "#64748b", marginTop: "3px" }}>
+                      Try keywords like &ldquo;deck&rdquo;, &ldquo;paint&rdquo;, &ldquo;TV mount&rdquo;, &ldquo;smart lock&rdquo;, or &ldquo;water heater&rdquo;.
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Service Details & Question Modal opened directly from Hero Search */}
+      <AnimatePresence>
+        {selectedService && (
+          <ServiceModal
+            service={selectedService}
+            initialLocation={postalInput && postalInput !== "Toronto & GTA" ? postalInput : ""}
+            onClose={() => setSelectedService(null)}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 };

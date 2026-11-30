@@ -1,22 +1,22 @@
-const express = require("express");
 const cors = require("cors");
-const app = express();
 
 const whitelist = [
   "https://localhost:3443",
   "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "https://galaxyhomesolutions.ca",
   "https://www.galaxyhomesolutions.ca",
 ];
-var corsOptionsDelegate = (req, callback) => {
-  var corsOptions;
-  console.log(req.header("Origin"));
-  if (whitelist.indexOf(req.header("Origin")) !== -1) {
-    corsOptions = { origin: true };
+
+const corsOptionsDelegate = (req, callback) => {
+  const origin = req.header("Origin");
+  if (!origin || whitelist.includes(origin)) {
+    callback(null, { origin: true, credentials: true });
   } else {
-    corsOptions = { origin: false };
+    callback(null, { origin: false });
   }
-  callback(null, corsOptions);
 };
 
+exports.whitelist = whitelist;
 exports.cors = cors();
 exports.corsWithOptions = cors(corsOptionsDelegate);

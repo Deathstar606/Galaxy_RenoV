@@ -89,7 +89,6 @@ export const fetchReservations = () => (dispatch) => {
     })
     .then(response => {
         if (response.ok) {
-            console.log("HEy NIGGA");
             return response.json();
         } else {
             throw new Error(`Error ${response.status}: ${response.statusText}`);
@@ -127,7 +126,6 @@ export const fetchContacts = () => (dispatch) => {
     })
     .then(response => {
         if (response.ok) {
-            console.log("HEy NIGGA");
             return response.json();
         } else {
             throw new Error(`Error ${response.status}: ${response.statusText}`);
@@ -196,14 +194,16 @@ export const loginUser = (creds) => (dispatch) => {
         })
     .then(response => response.json())
     .then(response => {
-        if (response.success) {
-            // If login was successful, set the token in local storage
+        if (response.success && response.admin) {
             localStorage.setItem('token', response.token);
             localStorage.setItem('creds', JSON.stringify(creds));
 
             dispatch(fetchContacts());
             dispatch(fetchReservations());
             dispatch(receiveLogin(response));
+        }
+        else if (response.success && !response.admin) {
+            throw new Error('Admin privileges are required.');
         }
         else {
             var error = new Error('Error ' + response.status);

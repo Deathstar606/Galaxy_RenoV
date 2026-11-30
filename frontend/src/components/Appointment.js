@@ -10,9 +10,16 @@ import {
   Container,
   Col,
   CardImg,
-  Button,
 } from "reactstrap";
-import { FaPhone, FaEnvelope, FaMapMarkerAlt } from "react-icons/fa";
+import {
+  FaPhone,
+  FaEnvelope,
+  FaMapMarkerAlt,
+  FaMagic,
+  FaCheckCircle,
+  FaExclamationTriangle,
+  FaEdit,
+} from "react-icons/fa";
 import { baseUrl } from "../shared/baseurl";
 import axios from "axios";
 import contact from "../images/contact2.jpg";
@@ -20,7 +27,7 @@ import contact from "../images/contact2.jpg";
 const uploadToCloudinary = async (file) => {
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("upload_preset", "galaxyReno_up"); // Replace with your Cloudinary upload preset
+  formData.append("upload_preset", "galaxyReno_up");
   formData.append("folder", "galaxyReno/contacts");
 
   try {
@@ -29,10 +36,10 @@ const uploadToCloudinary = async (file) => {
       {
         method: "POST",
         body: formData,
-      },
+      }
     );
     const data = await response.json();
-    return data.secure_url; // Return the uploaded image URL
+    return data.secure_url;
   } catch (error) {
     console.error("Cloudinary Upload Error:", error);
     return null;
@@ -41,13 +48,34 @@ const uploadToCloudinary = async (file) => {
 
 const AppointmentForm = () => {
   const location = useLocation();
+  const navState = location.state || {};
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    address: location.state?.prefillAddress || "",
-    description: location.state?.prefillDescription || "",
+    address: navState.prefillAddress || "",
+    description: navState.prefillDescription || "",
+    mainImg: null,
   });
+
+  const [draftMeta, setDraftMeta] = useState(
+    navState.prefillDescription
+      ? {
+          serviceName: navState.serviceName || "",
+          aiSource: navState.aiSource || "gemini",
+        }
+      : null
+  );
+
+  const [imagePreview, setImagePreview] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [statusBanner, setStatusBanner] = useState(null);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   useEffect(() => {
     if (location.state?.prefillAddress || location.state?.prefillDescription) {
@@ -56,13 +84,14 @@ const AppointmentForm = () => {
         address: location.state?.prefillAddress || prev.address,
         description: location.state?.prefillDescription || prev.description,
       }));
+      if (location.state?.prefillDescription) {
+        setDraftMeta({
+          serviceName: location.state?.serviceName || "",
+          aiSource: location.state?.aiSource || "gemini",
+        });
+      }
     }
   }, [location.state]);
-
-  const [imagePreview, setImagePreview] = useState(null);
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
 
   const handleChange = (e) => {
     setFormData({
@@ -72,57 +101,74 @@ const AppointmentForm = () => {
   };
 
   const handleImageChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    if (!file) return;
     setImagePreview(URL.createObjectURL(file));
     setFormData({ ...formData, mainImg: file });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setStatusBanner(null);
 
     const { name, phone, email, address, description } = formData;
-
-    if (!name || !phone || !email || !address || !description) {
-      alert("Please fill in all required fields before submitting.");
+    if (!name.trim() || !phone.trim() || !email.trim() || !address.trim() || !description.trim()) {
+      setStatusBanner({
+        type: "error",
+        text: "Please fill in all required fields before submitting your appointment request.",
+      });
       return;
     }
 
     const requestData = {
-      name: formData.name,
-      email: formData.email,
-      phone: formData.phone,
-      address: formData.address,
-      description: formData.description,
+      name: name.trim(),
+      email: email.trim(),
+      phone: phone.trim(),
+      address: address.trim(),
+      description: description.trim(),
     };
 
     try {
       setIsSubmitting(true);
       setUploadProgress(0);
+
       if (formData.mainImg) {
-        alert("Please wait, your image is being uploaded...");
-        const mainImgUrl = formData.mainImg
-          ? await uploadToCloudinary(formData.mainImg)
-          : null;
-        requestData.mainImgUrl = mainImgUrl;
+        const mainImgUrl = await uploadToCloudinary(formData.mainImg);
+        if (mainImgUrl) {
+          requestData.mainImgUrl = mainImgUrl;
+        }
       }
 
-      const response = await axios.post(baseUrl + "contact", requestData, {
-        headers: {
-          "Content-Type": "application/json",
-        },
+      await axios.post(`${baseUrl}contact`, requestData, {
+        headers: { "Content-Type": "application/json" },
         onUploadProgress: (progressEvent) => {
-          const percent = Math.round(
-            (progressEvent.loaded * 100) / progressEvent.total,
-          );
-          setUploadProgress(percent);
+          if (progressEvent.total) {
+            const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            setUploadProgress(percent);
+          }
         },
       });
 
-      console.log("Success:", response.data);
-      alert("✅ Submission complete! Your message has been sent.");
+      setStatusBanner({
+        type: "success",
+        text: "Your appointment request has been submitted! Our team will respond shortly.",
+      });
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        address: "",
+        description: "",
+        mainImg: null,
+      });
+      setImagePreview(null);
+      setDraftMeta(null);
     } catch (error) {
-      console.error("Error:", error);
-      alert("❌ Upload failed. Please try again.");
+      console.error("Appointment submission error:", error);
+      setStatusBanner({
+        type: "error",
+        text: "Something went wrong submitting your request. Please check your connection and try again.",
+      });
     } finally {
       setIsSubmitting(false);
       setUploadProgress(0);
@@ -131,19 +177,20 @@ const AppointmentForm = () => {
 
   return (
     <motion.div
-      transition={{ duration: 0.5, type: "tween", ease: "easeIn" }}
-      initial={{ x: 1000, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: -1000, opacity: 0 }}
-      style={{ backgroundColor: "#f8f9fa", minHeight: "100vh" }}
+      transition={{ duration: 0.45, type: "tween", ease: "easeOut" }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      style={{ backgroundColor: "#f8fafc", minHeight: "100vh" }}
     >
       {/* Header Banner */}
       <div
-        className="text-center pb-5"
+        className="text-center"
         style={{
           background: "linear-gradient(135deg, #00084c 0%, #0d1b6e 100%)",
           color: "white",
-          paddingTop: "clamp(6.5rem, 10vw, 7.75rem)",
+          paddingTop: "7.5rem",
+          paddingBottom: "5.25rem",
         }}
       >
         <Container>
@@ -158,61 +205,84 @@ const AppointmentForm = () => {
             Book an Appointment
           </h1>
           <p
-            className="text-light mx-auto mb-0 px-2"
+            className="mx-auto mb-0 px-2"
             style={{
               maxWidth: "650px",
-              opacity: 0.9,
+              color: "rgba(241, 245, 249, 0.9)",
               fontSize: "clamp(0.95rem, 1.3vw, 1.05rem)",
               lineHeight: "1.6",
             }}
           >
             Tell us about your home improvement or repair project and get a
-            quick, personalized consultation & quote.
+            quick, personalized consultation &amp; quote.
           </p>
         </Container>
       </div>
 
       <Container
         className="d-flex justify-content-center"
-        style={{ marginTop: "-2.5rem", marginBottom: "5rem" }}
+        style={{ marginTop: "-3rem", marginBottom: "5rem" }}
       >
         <div
           className="w-100 p-4 p-md-5 bg-white shadow-lg"
           style={{
-            maxWidth: "850px",
-            borderRadius: "20px",
-            border: "1px solid #eef0f4",
+            maxWidth: "860px",
+            borderRadius: "22px",
+            border: "1px solid #e2e8f0",
           }}
         >
           <Form onSubmit={handleSubmit}>
             <AnimatePresence mode="wait">
               <motion.div
                 key="details"
-                transition={{ duration: 0.4, type: "tween", ease: "easeOut" }}
-                initial={{ opacity: 0, y: 20 }}
+                transition={{ duration: 0.35, type: "tween", ease: "easeOut" }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
+                exit={{ opacity: 0, y: -16 }}
               >
-                <div className="border-bottom pb-3 mb-4 text-center text-md-start">
-                  <h3 className="fw-bold mb-1" style={{ color: "#00084c" }}>
-                    Project & Contact Information
+                <div className="border-bottom pb-3 mb-4 text-center text-md-left">
+                  <h3 style={{ fontWeight: "800", color: "#00084c" }} className="mb-1">
+                    Project &amp; Contact Information
                   </h3>
-                  <p
-                    className="text-muted mb-0"
-                    style={{ fontSize: "0.92rem" }}
-                  >
-                    Please fill out the form below. We usually respond within a
-                    few hours.
+                  <p className="text-muted mb-0" style={{ fontSize: "0.92rem" }}>
+                    Review your details below — we usually respond within a few hours.
                   </p>
                 </div>
 
-                <Row className="gy-3">
+                {statusBanner && (
+                  <div
+                    className="d-flex align-items-center p-3 mb-4"
+                    style={{
+                      gap: "12px",
+                      borderRadius: "12px",
+                      backgroundColor:
+                        statusBanner.type === "success"
+                          ? "rgba(21, 128, 61, 0.08)"
+                          : "rgba(182, 20, 20, 0.08)",
+                      border:
+                        statusBanner.type === "success"
+                          ? "1px solid rgba(21, 128, 61, 0.25)"
+                          : "1px solid rgba(182, 20, 20, 0.25)",
+                      color: statusBanner.type === "success" ? "#166534" : "#991b1b",
+                      fontWeight: "600",
+                      fontSize: "0.92rem",
+                    }}
+                  >
+                    {statusBanner.type === "success" ? (
+                      <FaCheckCircle size={18} style={{ flexShrink: 0 }} />
+                    ) : (
+                      <FaExclamationTriangle size={18} style={{ flexShrink: 0 }} />
+                    )}
+                    <span>{statusBanner.text}</span>
+                  </div>
+                )}
+
+                <Row>
                   <Col md={6} xs={12}>
                     <FormGroup>
                       <Label
                         for="name"
-                        className="fw-semibold text-secondary"
-                        style={{ fontSize: "0.9rem" }}
+                        style={{ fontSize: "0.9rem", fontWeight: "600", color: "#334155" }}
                       >
                         Full Name <span className="text-danger">*</span>
                       </Label>
@@ -233,8 +303,7 @@ const AppointmentForm = () => {
                     <FormGroup>
                       <Label
                         for="phone"
-                        className="fw-semibold text-secondary"
-                        style={{ fontSize: "0.9rem" }}
+                        style={{ fontSize: "0.9rem", fontWeight: "600", color: "#334155" }}
                       >
                         Phone Number <span className="text-danger">*</span>
                       </Label>
@@ -253,13 +322,12 @@ const AppointmentForm = () => {
                   </Col>
                 </Row>
 
-                <Row className="gy-3">
+                <Row>
                   <Col md={6} xs={12}>
                     <FormGroup>
                       <Label
                         for="email"
-                        className="fw-semibold text-secondary"
-                        style={{ fontSize: "0.9rem" }}
+                        style={{ fontSize: "0.9rem", fontWeight: "600", color: "#334155" }}
                       >
                         Email Address <span className="text-danger">*</span>
                       </Label>
@@ -280,8 +348,7 @@ const AppointmentForm = () => {
                     <FormGroup>
                       <Label
                         for="address"
-                        className="fw-semibold text-secondary"
-                        style={{ fontSize: "0.9rem" }}
+                        style={{ fontSize: "0.9rem", fontWeight: "600", color: "#334155" }}
                       >
                         Service Address / Location{" "}
                         <span className="text-danger">*</span>
@@ -301,27 +368,56 @@ const AppointmentForm = () => {
                   </Col>
                 </Row>
 
-                <Row className="gy-3">
+                <Row>
                   <Col md={12}>
                     <FormGroup>
-                      <Label
-                        for="description"
-                        className="fw-semibold text-secondary"
-                        style={{ fontSize: "0.9rem" }}
-                      >
-                        Project Details & Description{" "}
-                        <span className="text-danger">*</span>
-                      </Label>
+                      <div className="d-flex flex-wrap align-items-center justify-content-between mb-1" style={{ gap: "8px" }}>
+                        <Label
+                          for="description"
+                          className="mb-0"
+                          style={{ fontSize: "0.9rem", fontWeight: "600", color: "#334155" }}
+                        >
+                          Project Details &amp; Description{" "}
+                          <span className="text-danger">*</span>
+                        </Label>
+
+                        {draftMeta && (
+                          <span
+                            className="d-inline-flex align-items-center px-3 py-1"
+                            style={{
+                              gap: "6px",
+                              borderRadius: "999px",
+                              backgroundColor: "rgba(0, 8, 76, 0.07)",
+                              color: "#00084c",
+                              fontSize: "0.76rem",
+                              fontWeight: "700",
+                            }}
+                          >
+                            {draftMeta.aiSource === "gemini" ? (
+                              <FaMagic size={11} style={{ color: "#b61414" }} />
+                            ) : (
+                              <FaEdit size={11} style={{ color: "#b61414" }} />
+                            )}
+                            <span>
+                              {draftMeta.aiSource === "gemini"
+                                ? "AI-Drafted Query • Edit freely before submitting"
+                                : "Drafted from your selections • Edit freely before submitting"}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+
                       <Input
                         style={{
-                          height: "120px",
-                          borderRadius: "10px",
-                          borderColor: "#cbd5e1",
+                          minHeight: "145px",
+                          borderRadius: "12px",
+                          borderColor: draftMeta ? "#00084c" : "#cbd5e1",
+                          lineHeight: "1.6",
                         }}
                         type="textarea"
                         name="description"
                         id="description"
-                        placeholder="Describe the service or repair needed (e.g., drywall repair, plumbing fixture, furniture assembly)..."
+                        placeholder="Describe the service or repair needed (e.g., deck restoration, smart lock installation, TV wall mounting)..."
                         className="p-3"
                         value={formData.description}
                         onChange={handleChange}
@@ -331,13 +427,12 @@ const AppointmentForm = () => {
                   </Col>
                 </Row>
 
-                <Row className="gy-3">
+                <Row>
                   <Col md={12}>
                     <FormGroup>
                       <Label
                         for="image"
-                        className="fw-semibold text-secondary"
-                        style={{ fontSize: "0.9rem" }}
+                        style={{ fontSize: "0.9rem", fontWeight: "600", color: "#334155" }}
                       >
                         Attach Photo (Optional)
                       </Label>
@@ -347,7 +442,6 @@ const AppointmentForm = () => {
                           border: "2px dashed #cbd5e1",
                           borderRadius: "12px",
                           backgroundColor: "#f8fafc",
-                          cursor: "pointer",
                         }}
                       >
                         <Input
@@ -360,8 +454,8 @@ const AppointmentForm = () => {
                           style={{ borderRadius: "8px" }}
                         />
                         <small className="text-muted">
-                          Upload clear pictures of the repair area or items to
-                          help us provide an accurate estimate.
+                          Upload clear pictures of the area to help us provide an
+                          accurate CAD estimate.
                         </small>
                       </div>
                     </FormGroup>
@@ -389,7 +483,7 @@ const AppointmentForm = () => {
                           }}
                         />
                         <div className="mt-1">
-                          <small className="text-success fw-semibold">
+                          <small className="text-success" style={{ fontWeight: "600" }}>
                             Photo Attached
                           </small>
                         </div>
@@ -403,22 +497,27 @@ const AppointmentForm = () => {
                     className="alert alert-info py-2 px-3 text-center my-3"
                     style={{ borderRadius: "10px" }}
                   >
-                    Uploading details...{" "}
+                    Submitting your request...{" "}
                     {uploadProgress > 0 ? `${uploadProgress}%` : "Processing"}
                   </div>
                 )}
 
-                <div className="mt-4 pt-2 text-center text-md-start">
+                <div className="mt-4 pt-2 text-center text-md-left">
                   <button
                     type="submit"
-                    className="butt text-white fw-bold px-5 py-2"
+                    className="px-5 py-2"
                     style={{
-                      backgroundColor: "#00084c",
-                      borderColor: "#00084c",
-                      opacity: isSubmitting ? 0.6 : 1,
+                      border: "none",
+                      borderRadius: "999px",
+                      background: "linear-gradient(135deg, #00084c 0%, #16237a 100%)",
+                      color: "#ffffff",
+                      fontWeight: "700",
+                      fontSize: "0.98rem",
+                      opacity: isSubmitting ? 0.65 : 1,
                       cursor: isSubmitting ? "not-allowed" : "pointer",
                       width: "100%",
                       maxWidth: "280px",
+                      boxShadow: "0 10px 24px rgba(0, 8, 76, 0.22)",
                     }}
                     disabled={isSubmitting}
                   >
@@ -432,16 +531,13 @@ const AppointmentForm = () => {
       </Container>
 
       {/* Contact Info Feature Section */}
-      <div
-        style={{ backgroundColor: "#00084c", color: "white" }}
-        className="py-5"
-      >
+      <div style={{ backgroundColor: "#00084c", color: "white" }} className="py-5">
         <Container style={{ maxWidth: "88%" }}>
-          <Row className="gy-4 align-items-center">
+          <Row className="align-items-center">
             <Col
               lg={6}
               md={12}
-              className="d-flex justify-content-center align-items-center"
+              className="d-flex justify-content-center align-items-center mb-4 mb-lg-0"
             >
               <div
                 style={{
@@ -464,8 +560,8 @@ const AppointmentForm = () => {
               </div>
             </Col>
             <Col lg={6} md={12}>
-              <div className="ps-lg-4">
-                <h3 className="fw-bold mb-3" style={{ color: "#ffffff" }}>
+              <div className="pl-lg-4">
+                <h3 style={{ fontWeight: "800", color: "#ffffff" }} className="mb-3">
                   Need Immediate Assistance?
                 </h3>
                 <p
@@ -481,34 +577,31 @@ const AppointmentForm = () => {
                   responses, clear transparent communication, and dependable
                   service across the Greater Toronto Area.
                 </p>
-                <div className="mt-4 pt-2">
+                <div className="mt-4 pt-2 d-flex flex-column" style={{ gap: "12px" }}>
                   <a
                     href="tel:4169976627"
-                    style={{ color: "white", textDecoration: "none" }}
-                    className="d-flex align-items-center gap-3 mb-3 p-2 rounded"
+                    style={{ color: "white", textDecoration: "none", gap: "14px" }}
+                    className="d-flex align-items-center p-2 rounded"
                   >
                     <div
                       style={{
                         width: "42px",
                         height: "42px",
-                        marginRight: "8px",
                         borderRadius: "50%",
                         backgroundColor: "#b61414",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
+                        flexShrink: 0,
                       }}
                     >
                       <FaPhone size={18} />
                     </div>
                     <div>
-                      <div
-                        className="small text-light"
-                        style={{ opacity: 0.8 }}
-                      >
+                      <div className="small text-light" style={{ opacity: 0.8 }}>
                         Call or Text
                       </div>
-                      <div className="fw-bold fs-6">
+                      <div style={{ fontWeight: "700", fontSize: "1rem" }}>
                         416 997 6627 / 647 606 2540
                       </div>
                     </div>
@@ -518,60 +611,54 @@ const AppointmentForm = () => {
                     href="mailto:solutionsgalaxyhome@gmail.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: "white", textDecoration: "none" }}
-                    className="d-flex align-items-center gap-3 mb-3 p-2 rounded"
+                    style={{ color: "white", textDecoration: "none", gap: "14px" }}
+                    className="d-flex align-items-center p-2 rounded"
                   >
                     <div
                       style={{
                         width: "42px",
                         height: "42px",
-                        marginRight: "8px",
                         borderRadius: "50%",
                         backgroundColor: "#b61414",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
+                        flexShrink: 0,
                       }}
                     >
                       <FaEnvelope size={18} />
                     </div>
                     <div>
-                      <div
-                        className="small text-light"
-                        style={{ opacity: 0.8 }}
-                      >
+                      <div className="small text-light" style={{ opacity: 0.8 }}>
                         Email Inquiry
                       </div>
-                      <div className="fw-bold fs-6 text-break">
+                      <div style={{ fontWeight: "700", fontSize: "1rem" }} className="text-break">
                         solutionsgalaxyhome@gmail.com
                       </div>
                     </div>
                   </a>
 
-                  <div className="d-flex align-items-center gap-3 p-2 rounded">
+                  <div className="d-flex align-items-center p-2 rounded" style={{ gap: "14px" }}>
                     <div
                       style={{
                         width: "42px",
                         height: "42px",
-                        marginRight: "8px",
                         borderRadius: "50%",
                         backgroundColor: "rgba(255, 255, 255, 0.15)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
+                        flexShrink: 0,
                       }}
                     >
                       <FaMapMarkerAlt size={18} className="text-light" />
                     </div>
                     <div>
-                      <div
-                        className="small text-light"
-                        style={{ opacity: 0.8 }}
-                      >
+                      <div className="small text-light" style={{ opacity: 0.8 }}>
                         Service Area
                       </div>
-                      <div className="fw-bold fs-6">
-                        Scarborough, Toronto & GTA (7 Days a Week)
+                      <div style={{ fontWeight: "700", fontSize: "1rem" }}>
+                        Scarborough, Toronto &amp; GTA (7 Days a Week)
                       </div>
                     </div>
                   </div>

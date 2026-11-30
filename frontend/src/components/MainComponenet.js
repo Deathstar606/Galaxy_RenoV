@@ -7,8 +7,6 @@ import Testi from "./Testimonial";
 import HomeD from "./HomeDepot";
 import About from "./AboutUs";
 import AppointmentForm from "./Appointment";
-import CatDeat from "./CatDeats";
-import SubCat from "./CategoryWSub";
 import ClientDashboard from "./ClientDashboard";
 import Admin from "./Admin";
 import Footer from "./Footer";
@@ -49,7 +47,7 @@ const Home = ({ services, tools }) => (
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
   >
-    <HeroSec />
+    <HeroSec services={services} />
     <div style={{ position: "relative", zIndex: 10, backgroundColor: "#ffffff" }}>
       <Service services={services} tools={tools} />
       <Moto />
@@ -58,23 +56,18 @@ const Home = ({ services, tools }) => (
   </motion.div>
 );
 
-const Categories = () => {
-  return <CatDeat />;
-};
-
-const CategoriesWsub = () => {
-  return <SubCat />;
-};
-
 const Main = (props) => {
   const location = useLocation();
+  const { fetchServices, fetcTools, fetchReservations, fetchContacts } = props;
 
   useEffect(() => {
-    props.fetchServices();
-    props.fetcTools();
-    props.fetchReservations();
-    props.fetchContacts();
-  }, []);
+    fetchServices();
+    fetcTools();
+    if (localStorage.getItem("token")) {
+      fetchReservations();
+      fetchContacts();
+    }
+  }, [fetchServices, fetcTools, fetchReservations, fetchContacts]);
 
   if (props.services && props.tools) {
     return (
@@ -94,39 +87,25 @@ const Main = (props) => {
                 </div>
               }
             />
-            <Route
-              path="/home/cat"
-              element={
-                <div style={{ paddingTop: "76px" }}>
-                  <Categories />
-                </div>
-              }
-            />
-            <Route
-              path="/home/subcat"
-              element={
-                <div style={{ paddingTop: "76px" }}>
-                  <CategoriesWsub />
-                </div>
-              }
-            />
             <Route path="/home/aboutus" element={<About />} />
             <Route path="/home/contactus" element={<AppointmentForm />} />
             <Route path="/home/clientdash" element={<ClientDashboard />} />
             <Route
               path="/home/admin"
               element={
-                <div style={{ paddingTop: "76px" }}>
-                  <Admin
-                    auth={props.auth}
-                    services={props.services}
-                    tools={props.tools}
-                    reservations={props.reservations}
-                    contacts={props.contacts}
-                    loginUser={props.loginUser}
-                    logoutUser={props.logoutUser}
-                  />
-                </div>
+                <Admin
+                  auth={props.auth}
+                  services={props.services}
+                  tools={props.tools}
+                  reservations={props.reservations}
+                  contacts={props.contacts}
+                  loginUser={props.loginUser}
+                  logoutUser={props.logoutUser}
+                  fetchServices={props.fetchServices}
+                  fetcTools={props.fetcTools}
+                  fetchReservations={props.fetchReservations}
+                  fetchContacts={props.fetchContacts}
+                />
               }
             />
             <Route path="*" element={<Navigate to="/home" />} />
@@ -137,16 +116,16 @@ const Main = (props) => {
         </div>
       </div>
     );
-  } else {
-    return (
-      <div
-        style={{ minHeight: "100vh" }}
-        className="d-flex justify-content-center align-items-center"
-      >
-        <h1>Please Wait While The Component Loads...</h1>
-      </div>
-    );
   }
+
+  return (
+    <div
+      style={{ minHeight: "100vh" }}
+      className="d-flex justify-content-center align-items-center"
+    >
+      <h1>Please Wait While The Component Loads...</h1>
+    </div>
+  );
 };
 
 export default connect(mapStateToProps, mapDispatchToProps)(Main);

@@ -72,7 +72,7 @@ export function ToolDeats({ deats, handleHide }) {
   };
 
   const handleLocationCharge = (location) => {
-    const baseLocation = { latitude: 45.4215, longitude: -75.6972 };
+    const baseLocation = { latitude: 43.7731, longitude: -79.2578 }; // Scarborough / GTA HQ
     const R = 6371;
     const toRad = (value) => (value * Math.PI) / 180;
 
@@ -153,6 +153,7 @@ export function ToolDeats({ deats, handleHide }) {
           "clientRentals",
           JSON.stringify([...existingRentals, newRental]),
         );
+        window.dispatchEvent(new Event("clientRentalsUpdated"));
 
         const emailHtml = generateEmailHtml(
           updatedFormData.name,

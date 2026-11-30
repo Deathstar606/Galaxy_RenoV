@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import {
   FaArrowLeft,
   FaTimes,
@@ -10,25 +12,43 @@ import {
   FaCheckCircle,
   FaCode,
   FaCalendarCheck,
+  FaMagic,
 } from "react-icons/fa";
 import { getServiceQuestionConfig } from "../shared/serviceQuestions";
 import { resolveImageUrl } from "../shared/imageHelpers";
+import { baseUrl } from "../shared/baseurl";
 
-function ServiceModal({ service, onClose }) {
+function buildLocalFallbackText(payload) {
+  const details = (payload.responses || [])
+    .filter((r) => r.selectedOption)
+    .map((r) => r.selectedOption);
+  let text = `Hello Galaxy Home Solutions team, I would like to book an appointment for ${payload.serviceName}.`;
+  if (details.length > 0) {
+    text += ` My project details include: ${details.join("; ")}.`;
+  }
+  if (payload.location?.address && payload.location.address !== "Current GPS Location") {
+    text += ` The property is located at ${payload.location.address}.`;
+  }
+  text += " Please let me know your earliest availability and an estimated quote.";
+  return text;
+}
+
+function ServiceModal({ service, initialLocation = "", onClose }) {
   const navigate = useNavigate();
   const config = getServiceQuestionConfig(service?.name || "");
   const questions = config.steps || [];
-  const totalSteps = questions.length + 1; // questions + location step
+  const totalSteps = questions.length + 1;
 
   const [stepIndex, setStepIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState({});
-  const [manualAddress, setManualAddress] = useState("");
+  const [manualAddress, setManualAddress] = useState(initialLocation);
   const [geoCoords, setGeoCoords] = useState(null);
   const [geoStatus, setGeoStatus] = useState("");
   const [geoLoading, setGeoLoading] = useState(false);
   const [savedPayload, setSavedPayload] = useState(null);
   const [showJson, setShowJson] = useState(false);
+  const [isDrafting, setIsDrafting] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -81,7 +101,6 @@ function ServiceModal({ service, onClose }) {
   const handleNext = () => {
     if (!isLocationStep) {
       if (currentQuestion && !answers[currentQuestion.id]) {
-        // Record as skipped if user clicks Next without selecting
         setAnswers((prev) => ({
           ...prev,
           [currentQuestion.id]: {
@@ -191,40 +210,66 @@ function ServiceModal({ service, onClose }) {
       console.warn("Unable to save to localStorage:", err);
     }
 
-    console.log("Saved Galaxy Service Inquiry JSON:", payload);
     setSavedPayload(payload);
   };
 
-  const handleBookAppointment = () => {
-    if (!savedPayload) return;
-    const summaryLines = [
-      `Service Requested: ${savedPayload.serviceName}`,
-      ...savedPayload.responses
-        .filter((r) => r.selectedOption)
-        .map((r) => `- ${r.question} ${r.selectedOption}`),
-    ];
+  const handleBookAppointment = async () => {
+    if (!savedPayload || isDrafting) return;
+
+    setIsDrafting(true);
+    let draftText = "";
+    let aiSource = "fallback";
+
+    try {
+      const res = await axios.post(
+        `${baseUrl}ai/draft-appointment`,
+        {
+          serviceName: savedPayload.serviceName,
+          responses: savedPayload.responses,
+          location: savedPayload.location,
+        },
+        { timeout: 12000 }
+      );
+      if (res.data && res.data.draftText) {
+        draftText = res.data.draftText;
+        aiSource = res.data.source || "gemini";
+      } else {
+        draftText = buildLocalFallbackText(savedPayload);
+      }
+    } catch (err) {
+      console.warn("AI draft endpoint fallback used:", err.message);
+      draftText = buildLocalFallbackText(savedPayload);
+    } finally {
+      setIsDrafting(false);
+    }
+
+    const prefillAddress =
+      savedPayload.location?.address && savedPayload.location.address !== "Current GPS Location"
+        ? savedPayload.location.address
+        : savedPayload.location?.coordinates
+        ? `${savedPayload.location.coordinates.latitude}, ${savedPayload.location.coordinates.longitude}`
+        : "";
+
     onClose();
     navigate("/home/contactus", {
       state: {
-        prefillDescription: summaryLines.join("\n"),
-        prefillAddress:
-          savedPayload.location?.address && savedPayload.location.address !== "Current GPS Location"
-            ? savedPayload.location.address
-            : savedPayload.location?.coordinates
-            ? `${savedPayload.location.coordinates.latitude}, ${savedPayload.location.coordinates.longitude}`
-            : "",
+        prefillDescription: draftText,
+        prefillAddress,
+        serviceName: savedPayload.serviceName,
+        aiSource,
+        inquiryPayload: savedPayload,
       },
     });
   };
 
-  return (
+  const modalContent = (
     <motion.div
       className="galaxy-modal-backdrop"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !isDrafting) onClose();
       }}
     >
       <motion.div
@@ -245,7 +290,7 @@ function ServiceModal({ service, onClose }) {
           border: "1px solid rgba(255, 255, 255, 0.6)",
         }}
       >
-        {/* Top Modal Header (Ref Image 2) */}
+        {/* Top Modal Header */}
         <div
           className="d-flex align-items-center justify-content-between px-4 py-3"
           style={{ borderBottom: "1px solid #e2e8f0", backgroundColor: "#ffffff" }}
@@ -253,6 +298,7 @@ function ServiceModal({ service, onClose }) {
           <button
             type="button"
             onClick={handleBack}
+            disabled={isDrafting}
             aria-label="Go back"
             style={{
               background: "transparent",
@@ -264,7 +310,7 @@ function ServiceModal({ service, onClose }) {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              cursor: "pointer",
+              cursor: isDrafting ? "not-allowed" : "pointer",
             }}
           >
             <FaArrowLeft size={16} />
@@ -293,6 +339,7 @@ function ServiceModal({ service, onClose }) {
           <button
             type="button"
             onClick={onClose}
+            disabled={isDrafting}
             aria-label="Close modal"
             style={{
               background: "transparent",
@@ -304,14 +351,14 @@ function ServiceModal({ service, onClose }) {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              cursor: "pointer",
+              cursor: isDrafting ? "not-allowed" : "pointer",
             }}
           >
             <FaTimes size={18} />
           </button>
         </div>
 
-        {/* Thin Progress Bar (Ref Image 2) */}
+        {/* Thin Progress Bar */}
         <div style={{ width: "100%", height: "4px", backgroundColor: "#e2e8f0" }}>
           <motion.div
             animate={{ width: `${progressPct}%` }}
@@ -325,7 +372,6 @@ function ServiceModal({ service, onClose }) {
 
         {/* Scrollable Body */}
         <div style={{ padding: "24px clamp(18px, 4vw, 34px)", overflowY: "auto", flex: 1 }}>
-          {/* Clean Service Overview Paragraph (Shown cleanly on step 1, compact summary otherwise) */}
           {!isSummaryStep && (
             <div
               className="d-flex align-items-start mb-4 p-3"
@@ -395,7 +441,6 @@ function ServiceModal({ service, onClose }) {
                   {currentQuestion.question}
                 </h4>
 
-                {/* Radio-style selectable options list (Ref Image 2) */}
                 <div
                   style={{
                     border: "1px solid #e2e8f0",
@@ -449,7 +494,6 @@ function ServiceModal({ service, onClose }) {
                   })}
                 </div>
 
-                {/* Contextual Practical Pro Suggestion */}
                 {currentQuestion.suggestion && (
                   <div
                     className="d-flex align-items-start p-3"
@@ -478,7 +522,6 @@ function ServiceModal({ service, onClose }) {
               </motion.div>
             )}
 
-            {/* Final Step: Customer Location */}
             {!isSummaryStep && isLocationStep && (
               <motion.div
                 key="location-step"
@@ -572,7 +615,6 @@ function ServiceModal({ service, onClose }) {
               </motion.div>
             )}
 
-            {/* Saved JSON Summary View */}
             {isSummaryStep && savedPayload && (
               <motion.div
                 key="summary-step"
@@ -586,8 +628,8 @@ function ServiceModal({ service, onClose }) {
                     Your Project Preferences Are Saved!
                   </h4>
                   <p className="mb-0" style={{ fontSize: "0.9rem", color: "#475569" }}>
-                    We&apos;ve stored your selections for{" "}
-                    <strong>{savedPayload.serviceName}</strong>.
+                    Click <strong>Book Appointment</strong> to automatically craft an
+                    editable formal inquiry for <strong>{savedPayload.serviceName}</strong>.
                   </p>
                 </div>
 
@@ -665,6 +707,7 @@ function ServiceModal({ service, onClose }) {
                   <button
                     type="button"
                     onClick={handleBookAppointment}
+                    disabled={isDrafting}
                     className="d-inline-flex align-items-center justify-content-center px-4 py-2"
                     style={{
                       gap: "8px",
@@ -674,15 +717,20 @@ function ServiceModal({ service, onClose }) {
                       color: "#ffffff",
                       fontWeight: "700",
                       fontSize: "0.94rem",
-                      cursor: "pointer",
+                      cursor: isDrafting ? "wait" : "pointer",
+                      opacity: isDrafting ? 0.85 : 1,
+                      boxShadow: "0 8px 20px rgba(0, 8, 76, 0.25)",
                     }}
                   >
-                    <FaCalendarCheck size={15} />
-                    <span>Book Appointment</span>
+                    {isDrafting ? <FaMagic size={14} /> : <FaCalendarCheck size={15} />}
+                    <span>
+                      {isDrafting ? "Drafting Formal Query..." : "Book Appointment"}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={onClose}
+                    disabled={isDrafting}
                     className="px-4 py-2"
                     style={{
                       borderRadius: "999px",
@@ -691,7 +739,7 @@ function ServiceModal({ service, onClose }) {
                       color: "#334155",
                       fontWeight: "600",
                       fontSize: "0.94rem",
-                      cursor: "pointer",
+                      cursor: isDrafting ? "not-allowed" : "pointer",
                     }}
                   >
                     Done
@@ -702,7 +750,7 @@ function ServiceModal({ service, onClose }) {
           </AnimatePresence>
         </div>
 
-        {/* Footer Actions: Skip + Next (Ref Image 2) */}
+        {/* Footer Actions: Skip + Next */}
         {!isSummaryStep && (
           <div
             className="d-flex align-items-center justify-content-center px-4 py-3"
@@ -751,6 +799,11 @@ function ServiceModal({ service, onClose }) {
       </motion.div>
     </motion.div>
   );
+
+  if (typeof document === "undefined") {
+    return modalContent;
+  }
+  return createPortal(modalContent, document.body);
 }
 
 export default ServiceModal;

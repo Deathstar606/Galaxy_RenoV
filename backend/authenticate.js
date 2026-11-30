@@ -1,67 +1,59 @@
-var passport = require('passport');
-var LocalStrategy = require('passport-local').Strategy;
-var User = require('./models/user');
-var JwtStrategy = require('passport-jwt').Strategy;
-var ExtractJwt = require('passport-jwt').ExtractJwt;
-var jwt = require('jsonwebtoken'); // used to create, sign, and verify tokens
-
-var config = require('./config.js');
+const passport = require("passport");
+const LocalStrategy = require("passport-local").Strategy;
+const JwtStrategy = require("passport-jwt").Strategy;
+const ExtractJwt = require("passport-jwt").ExtractJwt;
+const jwt = require("jsonwebtoken");
+const User = require("./models/user");
+const config = require("./config.js");
 
 exports.local = passport.use(new LocalStrategy(User.authenticate()));
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
-exports.getToken = function(user) {
-    return jwt.sign(user, config.secretKey,
-        {expiresIn: 30*60}); 
+exports.getToken = function (user) {
+  return jwt.sign(user, config.secretKey, { expiresIn: "12h" });
 };
 
-var opts = {};
-opts.jwtFromRequest = ExtractJwt.fromAuthHeaderAsBearerToken();
-opts.secretOrKey = config.secretKey;
+const opts = {
+  jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+  secretOrKey: config.secretKey,
+};
 
-exports.jwtPassport = passport.use(new JwtStrategy(opts,
-    (jwt_payload, done) => {
-        console.log("JWT payload: ", jwt_payload);
-        User.findOne({_id: jwt_payload._id}, (err, user) => {
-            if (err) {
-                return done(err, false);
-            }
-            else if (user) {
-                return done(null, user);
-            }
-            else {
-                return done(null, false);
-            }
-        });
-    }));
+exports.jwtPassport = passport.use(
+  new JwtStrategy(opts, async (jwt_payload, done) => {
+    try {
+      const user = await User.findById(jwt_payload._id);
+      if (user) {
+        return done(null, user);
+      }
+      return done(null, false);
+    } catch (err) {
+      return done(err, false);
+    }
+  })
+);
 
 exports.verifyUser = (req, res, next) => {
-    console.log("Authorization Header:", req.headers.authorization); // Log header
-    
-    passport.authenticate('jwt', { session: false }, (err, user, info) => {
-        if (err) {
-            return res.status(500).json({ message: "Error in authentication", error: err });
-        }
-        if (!user) {
-            return res.status(401).json({ message: "Unauthorized", error: info });
-        }
-        req.user = user;
-        next();
-    })(req, res, next);
+  passport.authenticate("jwt", { session: false }, (err, user, info) => {
+    if (err) {
+      return res.status(500).json({ message: "Error in authentication", error: err.message });
+    }
+    if (!user) {
+      return res.status(401).json({ message: "Unauthorized", error: info });
+    }
+    req.user = user;
+    return next();
+  })(req, res, next);
 };
 
-exports.verifyAdmin = (req, res, next) => {
-    User.findOne({_id: req.user._id})
-    .then((user) => {
-        if (user.admin) {
-            next()
-        }
-        else {
-            err = new Error("You need to be an admin to do this nigga");
-            err.status = 404;
-            return next(err);
-        }
-    }, (err) => next(err))
-    .catch((err) => next(err));
-}
+exports.verifyAdmin = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (user && user.admin) {
+      return next();
+    }
+    return res.status(403).json({ message: "Admin privileges are required for this action." });
+  } catch (err) {
+    return next(err);
+  }
+};

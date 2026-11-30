@@ -15,9 +15,11 @@ const Navbar = () => {
 
   const pathSegments = location.pathname.split("/").filter(Boolean);
   const endpoint = pathSegments[pathSegments.length - 1] || "home";
-  const isHomeRoute = location.pathname === "/home" || location.pathname === "/";
+  const isHomeRoute =
+    location.pathname === "/home" || location.pathname === "/";
   const isDarkTopRoute =
-    isHomeRoute || ["aboutus", "contactus", "clientdash"].includes(endpoint);
+    isHomeRoute ||
+    ["aboutus", "contactus", "clientdash", "admin"].includes(endpoint);
   const isOverHero = isDarkTopRoute && !isScrolled;
 
   useEffect(() => {
@@ -41,7 +43,11 @@ const Navbar = () => {
     };
 
     window.addEventListener("storage", handleStorageChange);
-    return () => window.removeEventListener("storage", handleStorageChange);
+    window.addEventListener("clientRentalsUpdated", handleStorageChange);
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("clientRentalsUpdated", handleStorageChange);
+    };
   }, []);
 
   const [currentEp, setCurrentEp] = useState(null);
@@ -119,20 +125,31 @@ const Navbar = () => {
               boxShadow: "none",
             }}
           >
-            <img
-              src={companyLogo}
-              alt="Galaxy Home Solutions Logo"
+            <span
               style={{
-                height: "clamp(48px, 5.5vw, 62px)",
-                width: "auto",
-                objectFit: "contain",
-                display: "block",
-                filter: isOverHero
-                  ? "drop-shadow(0 2px 10px rgba(0, 0, 0, 0.35))"
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: isOverHero ? "#ffffff77" : "transparent",
+                borderRadius: isOverHero ? "12px" : "0px",
+                padding: isOverHero ? "4px 8px" : "0px",
+                boxShadow: isOverHero
+                  ? "0 6px 18px rgba(0, 8, 76, 0.22)"
                   : "none",
-                transition: "filter 0.25s ease",
+                transition: "all 0.25s ease",
               }}
-            />
+            >
+              <img
+                src={companyLogo}
+                alt="Galaxy Home Solutions Logo"
+                style={{
+                  height: "clamp(55px, 5vw, 70px)",
+                  width: "auto",
+                  objectFit: "contain",
+                  display: "block",
+                }}
+              />
+            </span>
             <span
               style={{
                 fontWeight: "800",
@@ -140,7 +157,9 @@ const Navbar = () => {
                 letterSpacing: "-0.02em",
                 lineHeight: 1.15,
                 color: isOverHero ? "#ffffff" : "#00084c",
-                textShadow: isOverHero ? "0 2px 12px rgba(0, 0, 0, 0.38)" : "none",
+                textShadow: isOverHero
+                  ? "0 2px 12px rgba(0, 0, 0, 0.38)"
+                  : "none",
                 transition: "color 0.25s ease",
               }}
             >
