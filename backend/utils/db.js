@@ -14,8 +14,6 @@ async function connectToDatabase() {
   if (cached.conn) return cached.conn;
   if (!cached.promise) {
     cached.promise = mongoose.connect(MONGODB_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
       serverSelectionTimeoutMS: 5000, // 💡 fail fast if DB is unreachable
     }).then((mongoose) => {
       console.log("MongoDB connected successfully");

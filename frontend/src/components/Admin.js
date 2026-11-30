@@ -18,6 +18,7 @@ import ServiceForm from "../Admin Forms/ServiceForm";
 import ToolsForm from "../Admin Forms/ToolsForm";
 import AdminTrackButton from "../Admin Forms/AdminTrackButton";
 import { baseUrl } from "../shared/baseurl";
+import { resolveImageUrl } from "../shared/imageHelpers";
 import axios from "axios";
 
 import io from "socket.io-client";
@@ -133,11 +134,10 @@ const Admin = (props) => {
               <>
                 <div className="d-flex justify-content-center">
                   <CardImg
-                    src={
-                      baseUrl +
+                    src={resolveImageUrl(
                       props.tools.tool.find((tool) => tool._id === res.toolId)
                         .image
-                    }
+                    )}
                     alt={
                       props.tools.tool.find((tool) => tool._id === res.toolId)
                         .name

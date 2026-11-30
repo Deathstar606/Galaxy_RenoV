@@ -19,6 +19,7 @@ import { StaggeredText } from "./TextAnimate";
 
 import axios from "axios";
 import { baseUrl } from "../shared/baseurl";
+import { resolveImageUrl } from "../shared/imageHelpers";
 import { generateEmailHtml } from "../emails";
 
 import icon1 from "../images/Rent Page/age.jfif";
@@ -32,7 +33,7 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import MediaQuery from "react-responsive";
 
-function ToolDeats({ deats, handleHide }) {
+export function ToolDeats({ deats, handleHide }) {
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -183,21 +184,29 @@ function ToolDeats({ deats, handleHide }) {
   };
   return (
     <motion.div
-      className="modal-back"
+      className="galaxy-modal-backdrop"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleHide();
+      }}
     >
       <motion.div
-        className="d-flex justify-content-center m-3 m-md-5"
-        initial={{ opacity: 0, y: -400 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -400 }}
-        transition={{ duration: 0.3 }}
+        className="d-flex justify-content-center w-100"
+        style={{ maxWidth: "940px" }}
+        initial={{ opacity: 0, scale: 0.94, y: 24 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 18 }}
+        transition={{ type: "spring", stiffness: 320, damping: 28 }}
       >
         <Container
           className="homed_modal_container position-relative shadow-lg"
-          style={{ borderRadius: "20px" }}
+          style={{
+            borderRadius: "22px",
+            border: "1px solid rgba(255, 255, 255, 0.65)",
+            maxHeight: "90vh",
+          }}
         >
           <button
             style={{
@@ -233,7 +242,7 @@ function ToolDeats({ deats, handleHide }) {
                         maxHeight: "100%",
                         objectFit: "contain",
                       }}
-                      src={baseUrl + deats.image}
+                      src={resolveImageUrl(deats.image)}
                       alt={deats.name}
                     />
                   </div>
@@ -292,7 +301,7 @@ function ToolDeats({ deats, handleHide }) {
                         <tr style={{ fontWeight: "600", color: "#2d3748" }}>
                           {deats.prices.map((price, index) => (
                             <td key={index} className="py-2">
-                              {price} TK
+                              ${price} CAD
                             </td>
                           ))}
                         </tr>
@@ -391,7 +400,7 @@ function ToolDeats({ deats, handleHide }) {
               >
                 <div className="modal-tool-img-container">
                   <CardImg
-                    src={baseUrl + deats.image}
+                    src={resolveImageUrl(deats.image)}
                     alt={deats.name}
                     style={{
                       maxWidth: "100%",
@@ -422,7 +431,7 @@ function ToolDeats({ deats, handleHide }) {
                     <strong>Duration:</strong> {formData.duration}
                   </p>
                   <p className="mb-0">
-                    <strong>Price:</strong> {formData.price} TK
+                    <strong>Price:</strong> ${formData.price} CAD
                   </p>
                 </div>
 
@@ -794,7 +803,7 @@ function HomeD({ tools }) {
                   >
                     <CardImg
                       top
-                      src={baseUrl + tl.image}
+                      src={resolveImageUrl(tl.image)}
                       alt={tl.name}
                       style={{
                         maxHeight: "100%",

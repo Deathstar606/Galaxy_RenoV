@@ -336,3 +336,271 @@ h1, h2, h3, h4, h5, h6 {
   height: 100%;
   object-fit: cover; /* Ensures image fills the circle */
 }
+
+/* =========================================================
+   Galaxy Renovation v2 — Liquid Glass & Modern UI Utilities
+   Brand Accents: #00084c | #b61414 | #f1593a | #d8d9da
+   ========================================================= */
+
+.galaxy-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+  transition: background-color 0.35s ease, backdrop-filter 0.35s ease, box-shadow 0.35s ease, padding 0.3s ease;
+}
+
+.galaxy-navbar--transparent {
+  background: transparent;
+  border-bottom: none !important;
+  box-shadow: none !important;
+}
+
+.galaxy-navbar--glass {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border-bottom: none !important;
+  box-shadow: 0 8px 30px rgba(0, 8, 76, 0.08);
+}
+
+.galaxy-nav-link {
+  position: relative;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 8px 14px;
+  border-radius: 999px;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: color 0.25s ease, background-color 0.25s ease, transform 0.2s ease;
+}
+
+.galaxy-nav-link--light {
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+.galaxy-nav-link--light:hover,
+.galaxy-nav-link--light.is-active {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.galaxy-nav-link--dark {
+  color: #0f172a !important;
+}
+
+.galaxy-nav-link--dark:hover,
+.galaxy-nav-link--dark.is-active {
+  color: #00084c !important;
+  background: rgba(0, 8, 76, 0.07);
+}
+
+.liquid-glass-search {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  border-radius: 22px;
+  padding: 10px;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.liquid-glass-search.is-focused {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 24px 60px rgba(0, 8, 76, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.liquid-glass-search-inner {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 15px;
+  padding: 12px 14px;
+  transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.liquid-glass-search.is-focused .liquid-glass-search-inner {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 20px rgba(0, 8, 76, 0.12);
+}
+
+.liquid-glass-input::placeholder {
+  color: rgba(255, 255, 255, 0.82);
+  transition: color 0.25s ease;
+}
+
+.liquid-glass-search.is-focused .liquid-glass-input::placeholder {
+  color: #64748b;
+}
+
+.liquid-glass-badge {
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow: 0 8px 24px rgba(0, 8, 76, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.liquid-glass-dark-card {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  transition: transform 0.3s ease, border-color 0.3s ease, background-color 0.3s ease;
+}
+
+.liquid-glass-dark-card:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(241, 89, 58, 0.45);
+}
+
+.service-photo-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  cursor: pointer;
+  background-color: #0f172a;
+  box-shadow: 0 10px 28px rgba(0, 8, 76, 0.1);
+  border: 1px solid rgba(0, 8, 76, 0.08);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+
+.service-photo-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 42px rgba(0, 8, 76, 0.18);
+}
+
+.service-photo-card .service-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-photo-card:hover .service-photo-img {
+  transform: scale(1.07);
+}
+
+.service-photo-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 52%,
+    rgba(0, 0, 0, 0.62) 100%
+  );
+  pointer-events: none;
+}
+
+.galaxy-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 8, 76, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.galaxy-option-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.galaxy-option-row:last-child {
+  border-bottom: none;
+}
+
+.galaxy-option-row:hover {
+  background: #f8fafc;
+}
+
+.galaxy-option-row.is-selected {
+  background: rgba(0, 8, 76, 0.05);
+}
+
+.moto-item-card {
+  border-radius: 16px;
+  padding: 20px 24px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.28s ease;
+}
+
+.moto-item-card:hover {
+  background: rgba(0, 8, 76, 0.03);
+}
+
+.moto-item-card.is-active {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(0, 8, 76, 0.26);
+  box-shadow: 0 12px 30px rgba(0, 8, 76, 0.09);
+}
+
+.testi-swiper {
+  padding: 8px 4px 12px 4px !important;
+}
+
+.testi-nav-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+}
+
+.testi-nav-btn:hover {
+  background: #b61414;
+  border-color: #b61414;
+  transform: scale(1.06);
+}
+
+.testi-pagination {
+  width: auto !important;
+  position: static !important;
+  gap: 8px;
+}
+
+.testi-pagination .swiper-pagination-bullet {
+  margin: 0 !important;
+  background-color: rgba(255, 255, 255, 0.35);
+  width: 9px;
+  height: 9px;
+  opacity: 1;
+  transition: all 0.25s ease;
+}
+
+.testi-pagination .swiper-pagination-bullet-active {
+  background-color: #f1593a;
+  width: 24px;
+  border-radius: 999px;
+}

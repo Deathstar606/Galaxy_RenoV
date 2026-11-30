@@ -106,7 +106,7 @@ RentRouter.route("/:deleteId")
     res.sendStatus(200);
   })
   .delete(cors.cors, (req, res, next) => {
-    Rents.findByIdAndRemove(req.params.deleteId)
+    Rents.findByIdAndDelete(req.params.deleteId)
       .then(
         (response) => {
           if (response) {

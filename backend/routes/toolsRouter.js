@@ -36,7 +36,9 @@ ToolsRouter.route('/')
 .post(upload.single('image'), cors.corsWithOptions, authenticate.verifyUser, async (req, res) => {
     const { name, description, prices } = req.body;
     let imagePath = req.file ? req.file.path : req.body.image;
-    imagePath = imagePath.replace(/^public[\/\\]/, '');
+    if (imagePath && !/^https?:\/\//i.test(imagePath)) {
+      imagePath = imagePath.replace(/^public[\/\\]/, '');
+    }
   
     const tool = {
       image: imagePath,
@@ -57,7 +59,7 @@ ToolsRouter.route('/')
 ToolsRouter.route('/:deleteId')
 .options(cors.corsWithOptions, (req, res) => { res.sendStatus(200); })
 .delete(cors.cors, (req, res, next) => {
-    Tools.findByIdAndRemove(req.params.deleteId)
+    Tools.findByIdAndDelete(req.params.deleteId)
     .then((response) => {
         if (response) {
             res.statusCode = 200;

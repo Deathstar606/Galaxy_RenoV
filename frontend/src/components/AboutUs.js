@@ -8,7 +8,11 @@ import { FaMapMarkerAlt, FaPhone } from "react-icons/fa";
 function About() {
   return (
     <motion.div
-      style={{ backgroundColor: "#00084c", paddingTop: "3rem", paddingBottom: "3rem" }}
+      style={{
+        backgroundColor: "#00084c",
+        paddingTop: "clamp(6.5rem, 10vw, 7.75rem)",
+        paddingBottom: "3.5rem",
+      }}
       transition={{ duration: 0.5, type: "tween", ease: "easeIn" }}
       initial={{ x: 1000, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}

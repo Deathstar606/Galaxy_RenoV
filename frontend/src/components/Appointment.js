@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Row,
@@ -39,13 +40,24 @@ const uploadToCloudinary = async (file) => {
 };
 
 const AppointmentForm = () => {
+  const location = useLocation();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    address: "",
-    description: "",
+    address: location.state?.prefillAddress || "",
+    description: location.state?.prefillDescription || "",
   });
+
+  useEffect(() => {
+    if (location.state?.prefillAddress || location.state?.prefillDescription) {
+      setFormData((prev) => ({
+        ...prev,
+        address: location.state?.prefillAddress || prev.address,
+        description: location.state?.prefillDescription || prev.description,
+      }));
+    }
+  }, [location.state]);
 
   const [imagePreview, setImagePreview] = useState(null);
 
@@ -127,10 +139,11 @@ const AppointmentForm = () => {
     >
       {/* Header Banner */}
       <div
-        className="text-center py-5"
+        className="text-center pb-5"
         style={{
           background: "linear-gradient(135deg, #00084c 0%, #0d1b6e 100%)",
           color: "white",
+          paddingTop: "clamp(6.5rem, 10vw, 7.75rem)",
         }}
       >
         <Container>

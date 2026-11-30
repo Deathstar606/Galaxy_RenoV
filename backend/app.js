@@ -10,8 +10,7 @@ require("dotenv").config();
 const connectToDatabase = require("./utils/db");
 const mongoose = require("mongoose");
 
-// Optional but recommended
-mongoose.set("useCreateIndex", true);
+// Mongoose 8 configuration
 mongoose.set("strictQuery", false);
 mongoose.set("bufferCommands", false); // 💡 prevent buffering when disconnected
 

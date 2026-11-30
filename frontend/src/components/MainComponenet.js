@@ -7,7 +7,6 @@ import Testi from "./Testimonial";
 import HomeD from "./HomeDepot";
 import About from "./AboutUs";
 import AppointmentForm from "./Appointment";
-import Estimation from "./Estimation";
 import CatDeat from "./CatDeats";
 import SubCat from "./CategoryWSub";
 import ClientDashboard from "./ClientDashboard";
@@ -24,8 +23,6 @@ import {
   loginUser,
   logoutUser,
 } from "../redux/ActionCreator";
-
-import { FaPhone } from "react-icons/fa";
 
 const mapStateToProps = (state) => ({
   services: state.services,
@@ -44,19 +41,20 @@ const mapDispatchToProps = (dispatch) => ({
   logoutUser: () => dispatch(logoutUser()),
 });
 
-const Home = ({ services }) => (
+const Home = ({ services, tools }) => (
   <motion.div
-    style={{ backgroundColor: "#ffffff" }}
-    transition={{ duration: 0.5, type: "tween", ease: "easeIn" }}
-    initial={{ x: 1000, opacity: 0 }}
-    animate={{ x: 0, opacity: 1 }}
-    exit={{ x: -1000, opacity: 0 }}
+    style={{ backgroundColor: "transparent" }}
+    transition={{ duration: 0.45, type: "tween", ease: "easeOut" }}
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
   >
     <HeroSec />
-    <Service services={services} />
-    <Estimation />
-    <Moto ready={!services?.isLoading} />
-    <Testi />
+    <div style={{ position: "relative", zIndex: 10, backgroundColor: "#ffffff" }}>
+      <Service services={services} tools={tools} />
+      <Moto />
+      <Testi />
+    </div>
   </motion.div>
 );
 
@@ -84,51 +82,58 @@ const Main = (props) => {
         <Example />
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.key}>
-            <Route path="/home" element={<Home services={props.services} />} />
-            <Route path="/home/homed" element={<HomeD tools={props.tools} />} />
-            <Route path="/home/cat" element={<Categories />} />
-            <Route path="/home/subcat" element={<CategoriesWsub />} />
+            <Route
+              path="/home"
+              element={<Home services={props.services} tools={props.tools} />}
+            />
+            <Route
+              path="/home/homed"
+              element={
+                <div style={{ paddingTop: "76px" }}>
+                  <HomeD tools={props.tools} />
+                </div>
+              }
+            />
+            <Route
+              path="/home/cat"
+              element={
+                <div style={{ paddingTop: "76px" }}>
+                  <Categories />
+                </div>
+              }
+            />
+            <Route
+              path="/home/subcat"
+              element={
+                <div style={{ paddingTop: "76px" }}>
+                  <CategoriesWsub />
+                </div>
+              }
+            />
             <Route path="/home/aboutus" element={<About />} />
             <Route path="/home/contactus" element={<AppointmentForm />} />
             <Route path="/home/clientdash" element={<ClientDashboard />} />
             <Route
               path="/home/admin"
               element={
-                <Admin
-                  auth={props.auth}
-                  services={props.services}
-                  tools={props.tools}
-                  reservations={props.reservations}
-                  contacts={props.contacts}
-                  loginUser={props.loginUser}
-                  logoutUser={props.logoutUser}
-                />
+                <div style={{ paddingTop: "76px" }}>
+                  <Admin
+                    auth={props.auth}
+                    services={props.services}
+                    tools={props.tools}
+                    reservations={props.reservations}
+                    contacts={props.contacts}
+                    loginUser={props.loginUser}
+                    logoutUser={props.logoutUser}
+                  />
+                </div>
               }
             />
             <Route path="*" element={<Navigate to="/home" />} />
           </Routes>
         </AnimatePresence>
-        <Footer />
-        <div
-          style={{
-            position: "fixed",
-            bottom: "20px",
-            left: "20px",
-            zIndex: 1000,
-            backgroundColor: "#f6f6f6",
-            padding: "12px",
-            borderRadius: "50%",
-            boxShadow: "0 8px 20px rgba(0, 0, 0, 0.2)",
-          }}
-        >
-          <a
-            href="tel:6476062540"
-            style={{ color: "#00084c", textDecoration: "none" }}
-          >
-            <div className="d-flex align-items-center">
-              <FaPhone size={20} />
-            </div>
-          </a>
+        <div style={{ position: "relative", zIndex: 10 }}>
+          <Footer />
         </div>
       </div>
     );

@@ -78,7 +78,7 @@ ServiceRouter.route("/:deleteId")
             } */
 
             // Delete the service from the database
-            await Services.findByIdAndRemove(req.params.deleteId);
+            await Services.findByIdAndDelete(req.params.deleteId);
 
             res.status(200).json({ message: "Service and associated images deleted successfully." });
         } catch (error) {

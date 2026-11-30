@@ -1,32 +1,39 @@
 import React, { useState, useEffect } from "react";
-import {
-  Navbar as BootstrapNavbar,
-  NavbarBrand,
-  Nav,
-  NavItem,
-  Container,
-} from "reactstrap";
+import { Navbar as BootstrapNavbar, Nav, NavItem, Container } from "reactstrap";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import logo from "../images/logo.jpg";
+import companyLogo from "../images/GALAXY_WEBSITE_Transparent.svg";
 import Burger from "./Burger";
 import MediaQuery from "react-responsive";
 import { Link as LinkScroll } from "react-scroll";
 
 const Navbar = () => {
-  const navigate = useNavigate(); // Replaces useHistory
+  const navigate = useNavigate();
   const location = useLocation();
   const [scrollTarget, setScrollTarget] = useState(null);
-
-  // NEW FEATURE: State to track the number of active rentals
   const [clientRentalsCount, setClientRentalsCount] = useState(0);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const pathSegments = location.pathname.split("/").filter(Boolean);
+  const endpoint = pathSegments[pathSegments.length - 1] || "home";
+  const isHomeRoute = location.pathname === "/home" || location.pathname === "/";
+  const isDarkTopRoute =
+    isHomeRoute || ["aboutus", "contactus", "clientdash"].includes(endpoint);
+  const isOverHero = isDarkTopRoute && !isScrolled;
 
   useEffect(() => {
-    // Initialize count on mount
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
     const storedRentals =
       JSON.parse(localStorage.getItem("clientRentals")) || [];
     setClientRentalsCount(storedRentals.length);
 
-    // Optional: Listen to storage events to update badge dynamically across tabs
     const handleStorageChange = () => {
       const updatedRentals =
         JSON.parse(localStorage.getItem("clientRentals")) || [];
@@ -37,9 +44,6 @@ const Navbar = () => {
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
 
-  const pathSegments = location.pathname.split("/"); // Split by "/"
-  const endpoint = pathSegments[pathSegments.length - 1]; // Get last segment
-
   const [currentEp, setCurrentEp] = useState(null);
 
   useEffect(() => {
@@ -47,19 +51,20 @@ const Navbar = () => {
       setTimeout(() => {
         const element = document.getElementById(scrollTarget);
         if (element) {
-          const offset = 100; // Set your desired offset here
+          const offset = 88;
           const elementPosition =
-            element.getBoundingClientRect().top + window.scrollY; // Get element position
-          const offsetPosition = elementPosition - offset; // Adjust for offset
+            element.getBoundingClientRect().top + window.scrollY;
+          const offsetPosition = elementPosition - offset;
 
           window.scrollTo({
             top: offsetPosition,
             behavior: "smooth",
           });
         }
-      }, 600); // Delay for navigation to complete
+        setScrollTarget(null);
+      }, 450);
     }
-  }, [location, scrollTarget]); // Dependency on location and scrollTarget
+  }, [location, scrollTarget]);
 
   useEffect(() => {
     setCurrentEp(endpoint);
@@ -67,149 +72,155 @@ const Navbar = () => {
 
   function handleClick(targetId) {
     if (location.pathname !== "/home") {
-      setScrollTarget(targetId); // Set the target for scrolling
-      navigate("/home"); // Redirect to /home
+      setScrollTarget(targetId);
+      navigate("/home");
     } else {
-      setScrollTarget(targetId); // Set target for the current page
+      const element = document.getElementById(targetId);
+      if (element) {
+        const offsetPosition =
+          element.getBoundingClientRect().top + window.scrollY - 88;
+        window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+      }
     }
   }
 
   return (
-    <Container
-      className="nav-c"
-      /* style={{ maxWidth: clientRentalsCount > 0 ? "65%" : "60%" }} */
+    <header
+      className={`galaxy-navbar ${
+        isOverHero ? "galaxy-navbar--transparent" : "galaxy-navbar--glass"
+      }`}
     >
-      <div>
-        <BootstrapNavbar light expand="md">
-          <NavbarBrand href="https://www.galaxyhomesolutions.ca/#/home">
-            <img className="logo" src={logo} alt="Galaxy Home Solutions Logo" />
-          </NavbarBrand>
-          <MediaQuery maxWidth={1279}>
-            <Burger scrollFunc={handleClick} />
+      <Container
+        fluid
+        style={{
+          maxWidth: "1360px",
+          padding: "0 clamp(1rem, 3vw, 2.5rem)",
+        }}
+      >
+        <BootstrapNavbar
+          expand="md"
+          className="d-flex align-items-center justify-content-between"
+          style={{
+            padding: isOverHero ? "12px 0" : "8px 0",
+            transition: "padding 0.3s ease",
+            backgroundColor: "transparent",
+            minHeight: "64px",
+          }}
+        >
+          <Link
+            to="/home"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "10px",
+              textDecoration: "none",
+              padding: 0,
+              background: "transparent",
+              boxShadow: "none",
+            }}
+          >
+            <img
+              src={companyLogo}
+              alt="Galaxy Home Solutions Logo"
+              style={{
+                height: "clamp(48px, 5.5vw, 62px)",
+                width: "auto",
+                objectFit: "contain",
+                display: "block",
+                filter: isOverHero
+                  ? "drop-shadow(0 2px 10px rgba(0, 0, 0, 0.35))"
+                  : "none",
+                transition: "filter 0.25s ease",
+              }}
+            />
+            <span
+              style={{
+                fontWeight: "800",
+                fontSize: "clamp(0.98rem, 1.55vw, 1.28rem)",
+                letterSpacing: "-0.02em",
+                lineHeight: 1.15,
+                color: isOverHero ? "#ffffff" : "#00084c",
+                textShadow: isOverHero ? "0 2px 12px rgba(0, 0, 0, 0.38)" : "none",
+                transition: "color 0.25s ease",
+              }}
+            >
+              Galaxy{" "}
+              <span
+                style={{
+                  color: isOverHero ? "#f8fafc" : "#b61414",
+                  fontWeight: "700",
+                }}
+              >
+                Home Solutions
+              </span>
+            </span>
+          </Link>
+
+          <MediaQuery maxWidth={1023}>
+            <Burger scrollFunc={handleClick} isOverHero={isOverHero} />
           </MediaQuery>
-          <MediaQuery minWidth={1280}>
-            <Nav className="ml-auto">
-              <NavItem
-                className={`nav-ele ${currentEp === "contactus" ? "active_nav" : ""}`}
-              >
-                <Link
-                  style={{
-                    color: "#0f172a",
-                    fontSize: "16px",
-                    fontWeight: "600",
-                    letterSpacing: "0.2px",
-                    textDecoration: "none",
-                  }}
-                  to="/home/contactus"
-                >
-                  Contact Us
-                </Link>
-              </NavItem>
-              <NavItem className="nav-ele">
+
+          <MediaQuery minWidth={1024}>
+            <Nav
+              className="ml-auto d-flex align-items-center"
+              style={{ gap: "8px" }}
+            >
+              <NavItem>
                 <LinkScroll
-                  style={{
-                    color: "#0f172a",
-                    fontSize: "16px",
-                    fontWeight: "600",
-                    letterSpacing: "0.2px",
-                    cursor: "pointer",
-                  }}
-                  to="freest"
-                  spy={true}
-                  smooth={true}
-                  offset={-100}
-                  duration={500}
-                  onClick={() => handleClick("freest")}
-                >
-                  Free Estimation
-                </LinkScroll>
-              </NavItem>
-              <NavItem
-                className={`nav-ele ${currentEp === "homed" ? "active_nav" : ""}`}
-              >
-                <Link
-                  style={{
-                    color: "#0f172a",
-                    fontSize: "16px",
-                    fontWeight: "600",
-                    letterSpacing: "0.2px",
-                    textDecoration: "none",
-                  }}
-                  to="/home/homed"
-                >
-                  Rent Tool
-                </Link>
-              </NavItem>
-              <NavItem
-                className={`nav-ele ${currentEp === "aboutus" ? "active_nav" : ""}`}
-              >
-                <Link
-                  style={{
-                    color: "#0f172a",
-                    fontSize: "16px",
-                    fontWeight: "600",
-                    letterSpacing: "0.2px",
-                    textDecoration: "none",
-                  }}
-                  to="/home/aboutus"
-                >
-                  About Us
-                </Link>
-              </NavItem>
-              <NavItem className="nav-ele">
-                <LinkScroll
-                  style={{
-                    color: "#0f172a",
-                    fontSize: "16px",
-                    fontWeight: "600",
-                    letterSpacing: "0.2px",
-                    cursor: "pointer",
-                  }}
+                  className={`galaxy-nav-link ${
+                    isOverHero
+                      ? "galaxy-nav-link--light"
+                      : "galaxy-nav-link--dark"
+                  }`}
                   to="serve"
                   spy={true}
                   smooth={true}
-                  offset={-100}
+                  offset={-88}
                   duration={500}
                   onClick={() => handleClick("serve")}
                 >
                   Services
                 </LinkScroll>
               </NavItem>
-              {clientRentalsCount > 0 && (
-                <NavItem
-                  className={`nav-ele ${currentEp === "clientdash" ? "active_nav" : ""}`}
-                  style={{ position: "relative" }} // Required to anchor the absolute badge
+
+              <NavItem>
+                <Link
+                  className={`galaxy-nav-link ${
+                    isOverHero
+                      ? "galaxy-nav-link--light"
+                      : "galaxy-nav-link--dark"
+                  } ${currentEp === "aboutus" ? "is-active" : ""}`}
+                  to="/home/aboutus"
                 >
+                  About Us
+                </Link>
+              </NavItem>
+
+              {clientRentalsCount > 0 && (
+                <NavItem style={{ position: "relative" }}>
                   <Link
-                    style={{
-                      color: "#0f172a",
-                      fontSize: "16px",
-                      fontWeight: "600",
-                      letterSpacing: "0.2px",
-                      textDecoration: "none",
-                      position: "relative", // Ensures the badge positions relative to the text
-                      display: "inline-block",
-                    }}
+                    className={`galaxy-nav-link ${
+                      isOverHero
+                        ? "galaxy-nav-link--light"
+                        : "galaxy-nav-link--dark"
+                    } ${currentEp === "clientdash" ? "is-active" : ""}`}
                     to="/home/clientdash"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
                   >
                     Rented Tools
-                    {/* NEW FEATURE: Red notification badge */}
                     <span
                       style={{
-                        position: "absolute",
-                        top: "-10px",
-                        right: "-18px",
-                        backgroundColor: "red",
-                        color: "white",
-                        borderRadius: "50%",
-                        padding: "2px 6px",
-                        fontSize: "12px",
-                        fontWeight: "bold",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        minWidth: "20px",
-                        height: "20px",
+                        backgroundColor: "#b61414",
+                        color: "#ffffff",
+                        borderRadius: "999px",
+                        padding: "1px 7px",
+                        fontSize: "11px",
+                        fontWeight: "700",
+                        lineHeight: "18px",
                       }}
                     >
                       {clientRentalsCount}
@@ -217,11 +228,41 @@ const Navbar = () => {
                   </Link>
                 </NavItem>
               )}
+
+              <NavItem className="ml-2">
+                <Link
+                  to="/home/contactus"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    padding: "9px 20px",
+                    borderRadius: "999px",
+                    fontSize: "0.92rem",
+                    fontWeight: "700",
+                    textDecoration: "none",
+                    transition: "all 0.25s ease",
+                    background: isOverHero
+                      ? "rgba(255, 255, 255, 0.2)"
+                      : "#00084c",
+                    backdropFilter: isOverHero ? "blur(14px)" : "none",
+                    WebkitBackdropFilter: isOverHero ? "blur(14px)" : "none",
+                    border: isOverHero
+                      ? "1px solid rgba(255, 255, 255, 0.48)"
+                      : "1px solid #00084c",
+                    color: "#ffffff",
+                    boxShadow: isOverHero
+                      ? "0 8px 24px rgba(0, 8, 76, 0.22)"
+                      : "0 6px 18px rgba(0, 8, 76, 0.18)",
+                  }}
+                >
+                  Contact Us
+                </Link>
+              </NavItem>
             </Nav>
           </MediaQuery>
         </BootstrapNavbar>
-      </div>
-    </Container>
+      </Container>
+    </header>
   );
 };
 

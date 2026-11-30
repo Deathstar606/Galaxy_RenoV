@@ -1,38 +1,52 @@
 import React, { useState, useEffect } from "react";
-import {
-  Container,
-  Card,
-  CardBody,
-  CardTitle,
-  CardText,
-  Row,
-  Col,
-} from "reactstrap";
+import { Container, Row, Col } from "reactstrap";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import MapTracker from "../Admin Forms/MapTracker";
-import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { FaMapMarkerAlt } from "react-icons/fa";
+import {
+  FaMapMarkerAlt,
+  FaClock,
+  FaTruck,
+  FaTools,
+  FaTimes,
+  FaReceipt,
+  FaArrowRight,
+} from "react-icons/fa";
 import { io } from "socket.io-client";
 import { baseUrl } from "../shared/baseurl";
-
 import axios from "axios";
 
 const socket = io(baseUrl.replace(/\/$/, ""));
+
+const STATUS_STYLES = {
+  pending: {
+    label: "Pending",
+    bg: "rgba(245, 158, 11, 0.14)",
+    color: "#b45309",
+    dot: "#f59e0b",
+  },
+  in_progress: {
+    label: "In Progress",
+    bg: "rgba(0, 8, 76, 0.1)",
+    color: "#00084c",
+    dot: "#b61414",
+  },
+  completed: {
+    label: "Completed",
+    bg: "rgba(21, 128, 61, 0.12)",
+    color: "#15803d",
+    dot: "#16a34a",
+  },
+};
 
 const ClientDashboard = () => {
   const [rentals, setRentals] = useState([]);
   const [activeTrackingId, setActiveTrackingId] = useState(null);
   const [toolLocation, setToolLocation] = useState(null);
-  const [viewState, setViewState] = useState({
-    longitude: -75.6972,
-    latitude: 45.4215,
-    zoom: 14,
-  });
 
   useEffect(() => {
     const fetchAndSyncRentals = async () => {
-      // Fetch rentals directly from localStorage
       const storedRentals =
         JSON.parse(localStorage.getItem("clientRentals")) || [];
 
@@ -42,34 +56,27 @@ const ClientDashboard = () => {
       }
 
       try {
-        // NEW FEATURE: Concurrently fetch up-to-date trackingStatus for all local rentals
         const updatedRentals = await Promise.all(
           storedRentals.map(async (rent) => {
             try {
               const response = await axios.get(
-                `${baseUrl}rents/${rent._id}/trackstat`,
+                `${baseUrl}rents/${rent._id}/trackstat`
               );
-              // Return a new object merging the local data with the fresh trackingStatus
               return { ...rent, trackingStatus: response.data.trackingStatus };
             } catch (err) {
               console.error(
                 `Failed to fetch status for rent ID: ${rent._id}`,
-                err,
+                err
               );
-              // Fallback to the existing local data if the request fails
               return rent;
             }
-          }),
+          })
         );
 
-        // Update the component state with the fresh data
         setRentals(updatedRentals);
-
-        // Optional but recommended: Sync fresh statuses back to localStorage
         localStorage.setItem("clientRentals", JSON.stringify(updatedRentals));
       } catch (error) {
         console.error("Critical error while updating rental statuses:", error);
-        // Absolute fallback: just render what we have in local storage
         setRentals(storedRentals);
       }
     };
@@ -80,17 +87,11 @@ const ClientDashboard = () => {
   useEffect(() => {
     if (!activeTrackingId) return;
 
-    // NEW FEATURE: Socket listener for live client-side tracking
     socket.emit("joinTrackingRoom", activeTrackingId);
 
     socket.on("locationUpdated", (data) => {
       const { latitude, longitude } = data;
       setToolLocation({ latitude, longitude });
-      setViewState((prev) => ({
-        ...prev,
-        longitude,
-        latitude,
-      }));
     });
 
     return () => {
@@ -108,111 +109,271 @@ const ClientDashboard = () => {
   };
 
   return (
-    <Container className="mt-5" style={{ minHeight: "40vh" }}>
-      <h2
-        className="mb-4 text-center"
+    <div style={{ backgroundColor: "#f8fafc", minHeight: "78vh", paddingBottom: "4.5rem" }}>
+      {/* Consistent Brand Header */}
+      <div
+        className="text-center pb-5"
         style={{
-          fontSize: "clamp(1.8rem, 3.2vw, 2.4rem)",
-          fontWeight: "800",
-          color: "#00084c",
-          letterSpacing: "-0.015em",
+          background: "linear-gradient(135deg, #00084c 0%, #0d1b6e 100%)",
+          color: "#ffffff",
+          paddingTop: "clamp(6.5rem, 10vw, 7.75rem)",
         }}
       >
-        My Rented Tools
-      </h2>
-      <Row>
-        {rentals.map((rent, index) => (
-          <Col md={4} key={index} className="mb-4">
-            <Card className="shadow-sm">
-              <CardBody>
-                <CardTitle tag="h5" className="pb-2">
-                  Order ID: {rent._id.substring(0, 8)}...
-                </CardTitle>
-                <CardText>
-                  <strong>Rental Status:</strong> {rent.trackingStatus}
-                </CardText>
-                <CardText>
-                  <strong>Duration:</strong> {rent.duration}
-                </CardText>
-                <CardText>
-                  <strong>Pickup Method:</strong> {rent.pickupMethod}
-                </CardText>
+        <Container style={{ maxWidth: "1180px" }}>
+          <h1
+            className="mb-2"
+            style={{
+              fontSize: "clamp(1.9rem, 3.6vw, 2.7rem)",
+              fontWeight: "800",
+              letterSpacing: "-0.02em",
+            }}
+          >
+            My Rented Tools
+          </h1>
+          <p
+            className="mx-auto mb-0 px-2"
+            style={{
+              maxWidth: "560px",
+              color: "rgba(241, 245, 249, 0.88)",
+              fontSize: "clamp(0.95rem, 1.25vw, 1.04rem)",
+              lineHeight: "1.6",
+            }}
+          >
+            Track active equipment reservations, pickup details, and live delivery status.
+          </p>
+        </Container>
+      </div>
 
-                <div
-                  className="butt text-center"
-                  onClick={() => handleOpenTracker(rent._id)}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.filter = "brightness(110%)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.filter = "brightness(100%)")
-                  }
-                >
-                  Track Tool <FaMapMarkerAlt style={{ marginLeft: "5px" }} />
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <Container style={{ maxWidth: "1180px", marginTop: "-2rem" }}>
+        {rentals.length === 0 ? (
+          <div
+            className="text-center p-5 bg-white mx-auto"
+            style={{
+              maxWidth: "560px",
+              borderRadius: "22px",
+              border: "1px solid rgba(0, 8, 76, 0.08)",
+              boxShadow: "0 14px 36px rgba(0, 8, 76, 0.08)",
+            }}
+          >
+            <div
+              className="mx-auto mb-3 d-flex align-items-center justify-content-center"
+              style={{
+                width: "60px",
+                height: "60px",
+                borderRadius: "18px",
+                backgroundColor: "rgba(0, 8, 76, 0.07)",
+                color: "#00084c",
+              }}
+            >
+              <FaTools size={26} />
+            </div>
+            <h4 style={{ fontWeight: "800", color: "#00084c" }}>
+              No Active Tool Rentals Yet
+            </h4>
+            <p className="mb-4" style={{ color: "#475569", fontSize: "0.95rem" }}>
+              Explore our professional-grade rental tools and reserve what you need in minutes.
+            </p>
+            <Link
+              to="/home"
+              className="d-inline-flex align-items-center px-4 py-2"
+              style={{
+                gap: "8px",
+                borderRadius: "999px",
+                background: "linear-gradient(135deg, #00084c 0%, #16237a 100%)",
+                color: "#ffffff",
+                fontWeight: "700",
+                fontSize: "0.94rem",
+                textDecoration: "none",
+              }}
+            >
+              <span>Browse Tool Rentals</span>
+              <FaArrowRight size={12} />
+            </Link>
+          </div>
+        ) : (
+          <Row>
+            {rentals.map((rent, index) => {
+              const statusInfo =
+                STATUS_STYLES[rent.trackingStatus] || STATUS_STYLES.pending;
+              return (
+                <Col lg={4} md={6} xs={12} key={rent._id || index} className="mb-4 d-flex">
+                  <motion.div
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: index * 0.06 }}
+                    className="w-100 bg-white d-flex flex-column justify-content-between p-4"
+                    style={{
+                      borderRadius: "20px",
+                      border: "1px solid rgba(0, 8, 76, 0.1)",
+                      boxShadow: "0 12px 30px rgba(0, 8, 76, 0.08)",
+                    }}
+                  >
+                    <div>
+                      <div className="d-flex align-items-center justify-content-between mb-3">
+                        <div className="d-flex align-items-center" style={{ gap: "8px" }}>
+                          <span
+                            className="d-inline-flex align-items-center justify-content-center"
+                            style={{
+                              width: "34px",
+                              height: "34px",
+                              borderRadius: "10px",
+                              backgroundColor: "rgba(0, 8, 76, 0.07)",
+                              color: "#00084c",
+                            }}
+                          >
+                            <FaReceipt size={14} />
+                          </span>
+                          <div>
+                            <div
+                              style={{
+                                fontSize: "0.72rem",
+                                fontWeight: "700",
+                                textTransform: "uppercase",
+                                letterSpacing: "0.7px",
+                                color: "#64748b",
+                              }}
+                            >
+                              Order ID
+                            </div>
+                            <div
+                              style={{
+                                fontWeight: "800",
+                                fontSize: "0.96rem",
+                                color: "#00084c",
+                              }}
+                            >
+                              #{(rent._id || "").substring(0, 8).toUpperCase()}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className="d-inline-flex align-items-center px-3 py-1"
+                          style={{
+                            gap: "6px",
+                            borderRadius: "999px",
+                            backgroundColor: statusInfo.bg,
+                            color: statusInfo.color,
+                            fontSize: "0.78rem",
+                            fontWeight: "700",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: "7px",
+                              height: "7px",
+                              borderRadius: "50%",
+                              backgroundColor: statusInfo.dot,
+                            }}
+                          />
+                          {statusInfo.label}
+                        </span>
+                      </div>
+
+                      <div
+                        className="p-3 mb-4 d-flex flex-column"
+                        style={{
+                          gap: "10px",
+                          backgroundColor: "#f8fafc",
+                          borderRadius: "14px",
+                          border: "1px solid #e2e8f0",
+                          fontSize: "0.9rem",
+                          color: "#334155",
+                        }}
+                      >
+                        <div className="d-flex align-items-center" style={{ gap: "10px" }}>
+                          <FaClock size={14} style={{ color: "#b61414", flexShrink: 0 }} />
+                          <span>
+                            <strong>Duration:</strong> {rent.duration}
+                          </span>
+                        </div>
+                        <div className="d-flex align-items-center" style={{ gap: "10px" }}>
+                          <FaTruck size={14} style={{ color: "#00084c", flexShrink: 0 }} />
+                          <span>
+                            <strong>Pickup:</strong> {rent.pickupMethod}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenTracker(rent._id)}
+                      className="w-100 d-inline-flex align-items-center justify-content-center py-2 px-4"
+                      style={{
+                        gap: "8px",
+                        border: "none",
+                        borderRadius: "999px",
+                        background: "linear-gradient(135deg, #00084c 0%, #16237a 100%)",
+                        color: "#ffffff",
+                        fontWeight: "700",
+                        fontSize: "0.92rem",
+                        cursor: "pointer",
+                        boxShadow: "0 8px 20px rgba(0, 8, 76, 0.2)",
+                      }}
+                    >
+                      <FaMapMarkerAlt size={14} />
+                      <span>Track Tool Live</span>
+                    </button>
+                  </motion.div>
+                </Col>
+              );
+            })}
+          </Row>
+        )}
+      </Container>
 
       <AnimatePresence>
         {activeTrackingId && (
           <motion.div
+            className="galaxy-modal-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              backgroundColor: "rgba(0,0,0,0.8)",
-              zIndex: 9999,
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
+            onClick={(e) => {
+              if (e.target === e.currentTarget) handleCloseTracker();
             }}
           >
             <motion.div
-              initial={{ y: -50, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -50, opacity: 0 }}
+              initial={{ scale: 0.95, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 20 }}
+              transition={{ type: "spring", stiffness: 320, damping: 28 }}
               style={{
-                width: "90%",
-                maxWidth: "800px",
-                height: "60vh",
-                backgroundColor: "#fff",
-                borderRadius: "10px",
+                width: "94%",
+                maxWidth: "820px",
+                height: "65vh",
+                backgroundColor: "#ffffff",
+                borderRadius: "22px",
                 overflow: "hidden",
                 position: "relative",
+                boxShadow: "0 28px 80px rgba(0, 8, 76, 0.35)",
+                border: "1px solid rgba(255, 255, 255, 0.6)",
               }}
             >
               <button
+                type="button"
                 onClick={handleCloseTracker}
+                aria-label="Close Tracking"
+                className="d-inline-flex align-items-center px-3 py-2"
                 style={{
                   position: "absolute",
-                  top: 10,
-                  right: 10,
+                  top: "14px",
+                  right: "14px",
                   zIndex: 10,
+                  gap: "6px",
                   cursor: "pointer",
                   border: "none",
-                  padding: "8px 12px",
-                  background: "red",
-                  color: "white",
-                  borderRadius: "5px",
-                  transition: "filter 0.2s",
-                  filter: "brightness(100%)",
+                  borderRadius: "999px",
+                  backgroundColor: "#b61414",
+                  color: "#ffffff",
+                  fontWeight: "700",
+                  fontSize: "0.84rem",
+                  boxShadow: "0 6px 16px rgba(182, 20, 20, 0.35)",
                 }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.filter = "brightness(110%)")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.filter = "brightness(100%)")
-                }
               >
-                Close Tracking
+                <FaTimes size={13} />
+                <span>Close Tracking</span>
               </button>
 
               <MapTracker toolLocation={toolLocation} />
@@ -220,7 +381,7 @@ const ClientDashboard = () => {
           </motion.div>
         )}
       </AnimatePresence>
-    </Container>
+    </div>
   );
 };
 
