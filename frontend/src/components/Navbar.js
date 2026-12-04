@@ -105,7 +105,7 @@ const Navbar = () => {
       >
         <BootstrapNavbar
           expand="md"
-          className="d-flex align-items-center justify-content-between"
+          className="d-flex align-items-center justify-content-between galaxy-navbar-inner"
           style={{
             padding: isOverHero ? "12px 0" : "8px 0",
             transition: "padding 0.3s ease",
@@ -126,22 +126,25 @@ const Navbar = () => {
             }}
           >
             <span
+              className="galaxy-logo-badge"
               style={{
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
                 background: isOverHero
-                  ? "rgba(255, 255, 255, 0.9)"
+                  ? "rgba(255, 255, 255, 0.6)"
                   : "transparent",
-                backdropFilter: isOverHero ? "blur(14px) saturate(160%)" : "none",
+                backdropFilter: isOverHero
+                  ? "blur(14px) saturate(160%)"
+                  : "none",
                 WebkitBackdropFilter: isOverHero
                   ? "blur(14px) saturate(160%)"
                   : "none",
                 border: isOverHero
-                  ? "1px solid rgba(255, 255, 255, 0.68)"
+                  ? "1px solid rgba(255, 255, 255, 0.72)"
                   : "1px solid transparent",
                 borderRadius: isOverHero ? "14px" : "8px",
-                padding: isOverHero ? "5px 12px" : "2px 4px",
+                padding: isOverHero ? undefined : "2px 4px",
                 boxShadow: isOverHero
                   ? "0 8px 24px rgba(0, 8, 76, 0.24)"
                   : "none",
@@ -151,12 +154,7 @@ const Navbar = () => {
               <img
                 src={companyLogo}
                 alt="Galaxy Home Solutions — Your Trusted Solutions For Every Corner Of Your Home"
-                style={{
-                  height: "clamp(48px, 4.8vw, 60px)",
-                  width: "auto",
-                  objectFit: "contain",
-                  display: "block",
-                }}
+                className="galaxy-logo-img"
               />
             </span>
           </Link>

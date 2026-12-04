@@ -188,23 +188,23 @@ const HeroSec = ({ services }) => {
 
   return (
     <>
-      {/* 100vh flow spacer so the fixed hero stays pinned in place while content scrolls up over it */}
+      {/* 100dvh flow spacer so the fixed hero stays pinned in place while content scrolls up over it */}
       <div
         aria-hidden="true"
+        className="hero-viewport"
         style={{
-          height: "100vh",
           width: "100%",
           pointerEvents: "none",
         }}
       />
 
       <section
+        className="hero-viewport"
         style={{
           position: "fixed",
           top: 0,
           left: 0,
           right: 0,
-          height: "100vh",
           width: "100%",
           overflow: "hidden",
           display: "flex",
@@ -258,18 +258,14 @@ const HeroSec = ({ services }) => {
         {/* Clean, Minimal Hero Content */}
         <Container
           fluid
-          style={{
-            position: "relative",
-            zIndex: 2,
-            maxWidth: "1360px",
-            padding: "4rem clamp(1.25rem, 4vw, 3.25rem) 4rem",
-          }}
+          className="hero-content-container"
         >
           <div style={{ maxWidth: "600px" }}>
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
+              className="hero-title"
               style={{
                 color: "#ffffff",
                 fontSize: "clamp(2.35rem, 5vw, 4rem)",
@@ -287,6 +283,7 @@ const HeroSec = ({ services }) => {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.08 }}
+              className="hero-subtitle"
               style={{
                 color: "rgba(248, 250, 252, 0.9)",
                 fontSize: "clamp(1rem, 1.4vw, 1.15rem)",
@@ -303,7 +300,7 @@ const HeroSec = ({ services }) => {
             <div
               ref={searchWrapperRef}
               style={{ position: "relative", maxWidth: "570px", zIndex: 30 }}
-              className="mb-4"
+              className="mb-4 hero-search-wrap"
             >
               <motion.form
                 onSubmit={scrollToServices}
@@ -315,7 +312,7 @@ const HeroSec = ({ services }) => {
               >
                 <div className="liquid-glass-search-inner">
                   <div
-                    className="d-flex align-items-center pb-2 mb-2"
+                    className="d-flex align-items-center pb-2 mb-2 hero-search-input-row"
                     style={{
                       gap: "10px",
                       borderBottom: isSearchFocused
@@ -374,11 +371,11 @@ const HeroSec = ({ services }) => {
                   </div>
 
                   <div
-                    className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between"
+                    className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between hero-search-actions"
                     style={{ gap: "10px" }}
                   >
                     <div
-                      className="d-flex align-items-center px-3 py-2"
+                      className="d-flex align-items-center px-3 py-2 hero-location-pill"
                       style={{
                         backgroundColor: isSearchFocused
                           ? "#f1f5f9"
@@ -421,7 +418,7 @@ const HeroSec = ({ services }) => {
 
                     <button
                       type="submit"
-                      className="d-inline-flex align-items-center justify-content-center flex-grow-1"
+                      className="d-inline-flex align-items-center justify-content-center flex-grow-1 hero-explore-btn"
                       style={{
                         border: isSearchFocused
                           ? "none"
@@ -461,7 +458,7 @@ const HeroSec = ({ services }) => {
                 href={GOOGLE_REVIEWS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="liquid-glass-badge d-block text-decoration-none"
+                className="liquid-glass-badge d-block text-decoration-none hero-reviews-card"
                 style={{
                   borderRadius: "16px",
                   padding: "12px 16px",
@@ -470,12 +467,12 @@ const HeroSec = ({ services }) => {
                 }}
               >
                 <div
-                  className="d-flex flex-wrap align-items-center justify-content-between"
-                  style={{ gap: "10px" }}
+                  className="d-flex align-items-center justify-content-between"
+                  style={{ gap: "8px" }}
                 >
-                  <div className="d-flex align-items-center" style={{ gap: "10px" }}>
+                  <div className="d-flex align-items-center" style={{ gap: "9px", minWidth: 0 }}>
                     <span
-                      className="d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                      className="d-inline-flex align-items-center justify-content-center flex-shrink-0 hero-reviews-g-badge"
                       style={{
                         width: "32px",
                         height: "32px",
@@ -484,52 +481,58 @@ const HeroSec = ({ services }) => {
                         boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
                       }}
                     >
-                      <FcGoogle size={20} />
+                      <FcGoogle size={18} />
                     </span>
-                    <div>
-                      <div className="d-flex align-items-center" style={{ gap: "6px" }}>
-                        <span style={{ fontWeight: "800", fontSize: "1.05rem", color: "#ffffff" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="d-flex flex-wrap align-items-center" style={{ gap: "5px" }}>
+                        <span
+                          className="hero-reviews-score"
+                          style={{ fontWeight: "800", fontSize: "1.05rem", color: "#ffffff" }}
+                        >
                           5.0
                         </span>
                         <span className="d-inline-flex align-items-center" style={{ gap: "2px" }}>
                           {[...Array(5)].map((_, idx) => (
-                            <FaStar key={idx} size={12} style={{ color: "#fbbf24" }} />
+                            <FaStar key={idx} size={11} style={{ color: "#fbbf24" }} />
                           ))}
                         </span>
                         <span
+                          className="hero-reviews-count"
                           style={{
                             fontSize: "0.82rem",
                             fontWeight: "600",
                             color: "rgba(241, 245, 249, 0.92)",
+                            whiteSpace: "nowrap",
                           }}
                         >
-                          (27 Google Reviews)
+                          <span className="d-none d-sm-inline">(27 Google Reviews)</span>
+                          <span className="d-inline d-sm-none">(27)</span>
                         </span>
                       </div>
                       <div
-                        className="d-flex flex-wrap align-items-center"
+                        className="d-flex flex-wrap align-items-center hero-reviews-meta"
                         style={{
-                          gap: "10px",
+                          gap: "8px",
                           fontSize: "0.75rem",
                           color: "rgba(226, 232, 240, 0.88)",
                           marginTop: "2px",
                         }}
                       >
-                        <span className="d-inline-flex align-items-center" style={{ gap: "4px" }}>
-                          <FaMapMarkerAlt size={10} style={{ color: "#f1593a" }} />
-                          Scarborough, ON &amp; GTA
+                        <span className="d-inline-flex align-items-center" style={{ gap: "4px", whiteSpace: "nowrap" }}>
+                          <FaMapMarkerAlt size={10} style={{ color: "#f1593a", flexShrink: 0 }} />
+                          <span>Scarborough &amp; GTA</span>
                         </span>
-                        <span className="d-none d-sm-inline">•</span>
-                        <span className="d-inline-flex align-items-center" style={{ gap: "4px" }}>
-                          <FaClock size={10} style={{ color: "#fbbf24" }} />
-                          Open 24 Hours
+                        <span>•</span>
+                        <span className="d-inline-flex align-items-center" style={{ gap: "4px", whiteSpace: "nowrap" }}>
+                          <FaClock size={10} style={{ color: "#fbbf24", flexShrink: 0 }} />
+                          <span>Open 24 Hours</span>
                         </span>
                       </div>
                     </div>
                   </div>
 
                   <span
-                    className="d-inline-flex align-items-center flex-shrink-0"
+                    className="d-inline-flex align-items-center flex-shrink-0 hero-reviews-link-pill"
                     style={{
                       gap: "5px",
                       fontSize: "0.74rem",
@@ -539,16 +542,18 @@ const HeroSec = ({ services }) => {
                       padding: "5px 10px",
                       borderRadius: "999px",
                       border: "1px solid rgba(255, 255, 255, 0.28)",
+                      whiteSpace: "nowrap",
                     }}
                   >
-                    <span>Google Reviews</span>
+                    <span className="d-none d-sm-inline">Google Reviews</span>
+                    <span className="d-inline d-sm-none">Reviews</span>
                     <FaExternalLinkAlt size={9} />
                   </span>
                 </div>
 
                 {/* Live rotating verified Google review quote */}
                 <div
-                  className="mt-2 pt-2"
+                  className="mt-2 pt-2 hero-reviews-quote-wrap"
                   style={{
                     borderTop: "1px solid rgba(255, 255, 255, 0.16)",
                     minHeight: "38px",
@@ -561,6 +566,7 @@ const HeroSec = ({ services }) => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.35 }}
+                      className="hero-reviews-quote"
                       style={{
                         fontSize: "0.8rem",
                         lineHeight: "1.45",
@@ -634,6 +640,7 @@ const HeroSec = ({ services }) => {
             type="button"
             onClick={scrollToServices}
             aria-label="Scroll to services"
+            className="hero-scroll-btn"
             style={{
               position: "absolute",
               bottom: "18px",

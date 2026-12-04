@@ -604,3 +604,159 @@ h1, h2, h3, h4, h5, h6 {
   width: 24px;
   border-radius: 999px;
 }
+
+.hero-viewport {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.hero-content-container {
+  position: relative;
+  z-index: 2;
+  max-width: 1360px;
+  padding: 5.25rem clamp(1.25rem, 4vw, 3.25rem) 4rem;
+}
+
+.galaxy-logo-img {
+  height: clamp(46px, 4.4vw, 56px);
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.galaxy-logo-badge {
+  padding: 6px 13px;
+  border-radius: 14px;
+}
+
+.hero-reviews-quote {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 575.98px) {
+  .galaxy-navbar-inner {
+    min-height: 52px !important;
+    padding: 6px 0 !important;
+  }
+
+  .galaxy-logo-badge {
+    padding: 4px 9px !important;
+    border-radius: 10px !important;
+  }
+
+  .galaxy-logo-img {
+    height: 36px !important;
+  }
+
+  .hero-content-container {
+    padding: 64px 16px 50px !important;
+  }
+
+  .hero-title {
+    font-size: clamp(1.62rem, 6.4vw, 2.02rem) !important;
+    line-height: 1.07 !important;
+    margin-bottom: 0.42rem !important;
+  }
+
+  .hero-subtitle {
+    font-size: 0.85rem !important;
+    line-height: 1.38 !important;
+    margin-bottom: 0.85rem !important;
+  }
+
+  .hero-search-wrap {
+    margin-bottom: 0.75rem !important;
+  }
+
+  .liquid-glass-search {
+    padding: 6px !important;
+    border-radius: 16px !important;
+  }
+
+  .liquid-glass-search-inner {
+    padding: 8px 10px !important;
+    border-radius: 12px !important;
+  }
+
+  .hero-search-input-row {
+    padding-bottom: 6px !important;
+    margin-bottom: 7px !important;
+  }
+
+  .hero-search-input-row input {
+    font-size: 0.85rem !important;
+  }
+
+  .hero-search-actions {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  .hero-location-pill {
+    min-width: 0 !important;
+    flex: 1 1 44%;
+    padding: 6px 9px !important;
+    gap: 5px !important;
+  }
+
+  .hero-location-pill input {
+    font-size: 0.76rem !important;
+  }
+
+  .hero-explore-btn {
+    flex: 1 1 56%;
+    padding: 7px 11px !important;
+    font-size: 0.78rem !important;
+    gap: 5px !important;
+    white-space: nowrap;
+  }
+
+  .hero-reviews-card {
+    padding: 9px 11px !important;
+    border-radius: 14px !important;
+  }
+
+  .hero-reviews-g-badge {
+    width: 26px !important;
+    height: 26px !important;
+  }
+
+  .hero-reviews-score {
+    font-size: 0.94rem !important;
+  }
+
+  .hero-reviews-count {
+    font-size: 0.74rem !important;
+  }
+
+  .hero-reviews-meta {
+    font-size: 0.69rem !important;
+    gap: 6px !important;
+  }
+
+  .hero-reviews-link-pill {
+    font-size: 0.68rem !important;
+    padding: 3px 8px !important;
+  }
+
+  .hero-reviews-quote-wrap {
+    margin-top: 6px !important;
+    padding-top: 6px !important;
+    min-height: 28px !important;
+  }
+
+  .hero-reviews-quote {
+    font-size: 0.73rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .hero-scroll-btn {
+    bottom: 10px !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+}
