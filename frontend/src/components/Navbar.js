@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Navbar as BootstrapNavbar, Nav, NavItem, Container } from "reactstrap";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import companyLogo from "../images/GALAXY_WEBSITE_Transparent.svg";
+import companyLogo from "../images/updated_logo.png";
 import Burger from "./Burger";
 import MediaQuery from "react-responsive";
 import { Link as LinkScroll } from "react-scroll";
@@ -115,10 +115,10 @@ const Navbar = () => {
         >
           <Link
             to="/home"
+            aria-label="Galaxy Home Solutions Home"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "10px",
               textDecoration: "none",
               padding: 0,
               background: "transparent",
@@ -130,48 +130,34 @@ const Navbar = () => {
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: isOverHero ? "#ffffff77" : "transparent",
-                borderRadius: isOverHero ? "12px" : "0px",
-                padding: isOverHero ? "4px 8px" : "0px",
+                background: isOverHero
+                  ? "rgba(255, 255, 255, 0.9)"
+                  : "transparent",
+                backdropFilter: isOverHero ? "blur(14px) saturate(160%)" : "none",
+                WebkitBackdropFilter: isOverHero
+                  ? "blur(14px) saturate(160%)"
+                  : "none",
+                border: isOverHero
+                  ? "1px solid rgba(255, 255, 255, 0.68)"
+                  : "1px solid transparent",
+                borderRadius: isOverHero ? "14px" : "8px",
+                padding: isOverHero ? "5px 12px" : "2px 4px",
                 boxShadow: isOverHero
-                  ? "0 6px 18px rgba(0, 8, 76, 0.22)"
+                  ? "0 8px 24px rgba(0, 8, 76, 0.24)"
                   : "none",
                 transition: "all 0.25s ease",
               }}
             >
               <img
                 src={companyLogo}
-                alt="Galaxy Home Solutions Logo"
+                alt="Galaxy Home Solutions — Your Trusted Solutions For Every Corner Of Your Home"
                 style={{
-                  height: "clamp(55px, 5vw, 70px)",
+                  height: "clamp(48px, 4.8vw, 60px)",
                   width: "auto",
                   objectFit: "contain",
                   display: "block",
                 }}
               />
-            </span>
-            <span
-              style={{
-                fontWeight: "800",
-                fontSize: "clamp(0.98rem, 1.55vw, 1.28rem)",
-                letterSpacing: "-0.02em",
-                lineHeight: 1.15,
-                color: isOverHero ? "#ffffff" : "#00084c",
-                textShadow: isOverHero
-                  ? "0 2px 12px rgba(0, 0, 0, 0.38)"
-                  : "none",
-                transition: "color 0.25s ease",
-              }}
-            >
-              Galaxy{" "}
-              <span
-                style={{
-                  color: isOverHero ? "#f8fafc" : "#b61414",
-                  fontWeight: "700",
-                }}
-              >
-                Home Solutions
-              </span>
             </span>
           </Link>
 

@@ -10,7 +10,10 @@ import {
   FaChevronDown,
   FaTimes,
   FaSearchMinus,
+  FaExternalLinkAlt,
+  FaClock,
 } from "react-icons/fa";
+import { FcGoogle } from "react-icons/fc";
 
 import heroKitchen from "../images/hero/hero_1_kitchen_flooring.jpg";
 import heroDeck from "../images/hero/hero_2_deck_restoration.jpg";
@@ -18,6 +21,41 @@ import heroLiving from "../images/hero/hero_3_living_room_tv_door.jpg";
 import ServiceModal from "./ServiceModal";
 import { searchServicesByRegex } from "../shared/serviceSearch";
 import { resolveImageUrl } from "../shared/imageHelpers";
+
+const GOOGLE_REVIEWS_URL = "https://share.google/izZ3BVMOZDxWalscH";
+
+const googleReviewHighlights = [
+  {
+    reviewer: "Richard Calvert",
+    meta: "Google Review • 4 months ago",
+    quote:
+      "Service quality was very good. Schedule and pricing were also excellent.",
+  },
+  {
+    reviewer: "Zahin Mohammad",
+    meta: "Google Review",
+    quote:
+      "Showed up fast, diagnosed the problem immediately, and fixed it in no time.",
+  },
+  {
+    reviewer: "Allan Pratt",
+    meta: "Google Review • 4 months ago",
+    quote:
+      "Responsive, trustworthy, and completed above and beyond my expectations.",
+  },
+  {
+    reviewer: "Natalie Mathews",
+    meta: "Local Guide • Google Review",
+    quote:
+      "Punctual, polite, and capable at an affordable price where others refused.",
+  },
+  {
+    reviewer: "d lalsingh",
+    meta: "Google Review",
+    quote:
+      "Pricing was fair and transparent, with no surprises. Left the space spotless.",
+  },
+];
 
 const heroSlides = [
   {
@@ -39,6 +77,7 @@ const heroSlides = [
 
 const HeroSec = ({ services }) => {
   const [slideIndex, setSlideIndex] = useState(0);
+  const [reviewIndex, setReviewIndex] = useState(0);
   const [projectQuery, setProjectQuery] = useState("");
   const [postalInput, setPostalInput] = useState("Toronto & GTA");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -79,6 +118,13 @@ const HeroSec = ({ services }) => {
       setSlideIndex((prev) => (prev + 1) % heroSlides.length);
     }, 5400);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const reviewTimer = setInterval(() => {
+      setReviewIndex((prev) => (prev + 1) % googleReviewHighlights.length);
+    }, 4500);
+    return () => clearInterval(reviewTimer);
   }, []);
 
   useEffect(() => {
@@ -293,7 +339,7 @@ const HeroSec = ({ services }) => {
                         setProjectQuery(e.target.value);
                         setIsSearchFocused(true);
                       }}
-                      placeholder="What project can we help with? (e.g. leaking tank, mount TV...)"
+                      placeholder="What project can we help with?"
                       aria-label="Describe your project or service"
                       className="liquid-glass-input"
                       style={{
@@ -404,44 +450,137 @@ const HeroSec = ({ services }) => {
 
             </div>
 
-            {/* Compact Trust Row */}
+            {/* Verified Google Reviews & Business Profile Card */}
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.26 }}
-              className="d-flex flex-wrap align-items-center"
-              style={{ gap: "26px" }}
+              style={{ maxWidth: "570px" }}
             >
-              <div>
+              <a
+                href={GOOGLE_REVIEWS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="liquid-glass-badge d-block text-decoration-none"
+                style={{
+                  borderRadius: "16px",
+                  padding: "12px 16px",
+                  color: "#ffffff",
+                  transition: "transform 0.2s ease, background-color 0.2s ease",
+                }}
+              >
                 <div
-                  className="d-flex align-items-center"
-                  style={{ gap: "5px", color: "#ffffff", fontSize: "1.3rem", fontWeight: "800" }}
+                  className="d-flex flex-wrap align-items-center justify-content-between"
+                  style={{ gap: "10px" }}
                 >
-                  <span>4.9</span>
-                  <FaStar size={14} style={{ color: "#fbbf24" }} />
-                </div>
-                <div style={{ color: "rgba(226, 232, 240, 0.85)", fontSize: "0.78rem" }}>
-                  GTA rating
-                </div>
-              </div>
+                  <div className="d-flex align-items-center" style={{ gap: "10px" }}>
+                    <span
+                      className="d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                      style={{
+                        width: "32px",
+                        height: "32px",
+                        borderRadius: "50%",
+                        backgroundColor: "#ffffff",
+                        boxShadow: "0 2px 8px rgba(0,0,0,0.18)",
+                      }}
+                    >
+                      <FcGoogle size={20} />
+                    </span>
+                    <div>
+                      <div className="d-flex align-items-center" style={{ gap: "6px" }}>
+                        <span style={{ fontWeight: "800", fontSize: "1.05rem", color: "#ffffff" }}>
+                          5.0
+                        </span>
+                        <span className="d-inline-flex align-items-center" style={{ gap: "2px" }}>
+                          {[...Array(5)].map((_, idx) => (
+                            <FaStar key={idx} size={12} style={{ color: "#fbbf24" }} />
+                          ))}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "0.82rem",
+                            fontWeight: "600",
+                            color: "rgba(241, 245, 249, 0.92)",
+                          }}
+                        >
+                          (27 Google Reviews)
+                        </span>
+                      </div>
+                      <div
+                        className="d-flex flex-wrap align-items-center"
+                        style={{
+                          gap: "10px",
+                          fontSize: "0.75rem",
+                          color: "rgba(226, 232, 240, 0.88)",
+                          marginTop: "2px",
+                        }}
+                      >
+                        <span className="d-inline-flex align-items-center" style={{ gap: "4px" }}>
+                          <FaMapMarkerAlt size={10} style={{ color: "#f1593a" }} />
+                          Scarborough, ON &amp; GTA
+                        </span>
+                        <span className="d-none d-sm-inline">•</span>
+                        <span className="d-inline-flex align-items-center" style={{ gap: "4px" }}>
+                          <FaClock size={10} style={{ color: "#fbbf24" }} />
+                          Open 24 Hours
+                        </span>
+                      </div>
+                    </div>
+                  </div>
 
-              <div>
-                <div style={{ color: "#ffffff", fontSize: "1.3rem", fontWeight: "800" }}>
-                  {serviceList.length || 14}+
+                  <span
+                    className="d-inline-flex align-items-center flex-shrink-0"
+                    style={{
+                      gap: "5px",
+                      fontSize: "0.74rem",
+                      fontWeight: "700",
+                      color: "#ffffff",
+                      backgroundColor: "rgba(255, 255, 255, 0.16)",
+                      padding: "5px 10px",
+                      borderRadius: "999px",
+                      border: "1px solid rgba(255, 255, 255, 0.28)",
+                    }}
+                  >
+                    <span>Google Reviews</span>
+                    <FaExternalLinkAlt size={9} />
+                  </span>
                 </div>
-                <div style={{ color: "rgba(226, 232, 240, 0.85)", fontSize: "0.78rem" }}>
-                  Home services
-                </div>
-              </div>
 
-              <div>
-                <div style={{ color: "#ffffff", fontSize: "1.3rem", fontWeight: "800" }}>
-                  7 Days
+                {/* Live rotating verified Google review quote */}
+                <div
+                  className="mt-2 pt-2"
+                  style={{
+                    borderTop: "1px solid rgba(255, 255, 255, 0.16)",
+                    minHeight: "38px",
+                  }}
+                >
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={reviewIndex}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35 }}
+                      style={{
+                        fontSize: "0.8rem",
+                        lineHeight: "1.45",
+                        color: "rgba(248, 250, 252, 0.94)",
+                      }}
+                    >
+                      <span>&ldquo;{googleReviewHighlights[reviewIndex].quote}&rdquo;</span>{" "}
+                      <span
+                        style={{
+                          fontWeight: "700",
+                          color: "#fde68a",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        — {googleReviewHighlights[reviewIndex].reviewer}
+                      </span>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
-                <div style={{ color: "rgba(226, 232, 240, 0.85)", fontSize: "0.78rem" }}>
-                  Availability
-                </div>
-              </div>
+              </a>
             </motion.div>
           </div>
         </Container>
