@@ -1,21 +1,22 @@
 import React, { useState } from "react";
 import { Container, Row, Col } from "reactstrap";
 import { motion, AnimatePresence } from "framer-motion";
-import { FaTools, FaHammer, FaArrowRight } from "react-icons/fa";
+import { FaTools, /* FaHammer, */ FaArrowRight } from "react-icons/fa";
 import ServiceModal from "./ServiceModal";
-import { ToolDeats } from "./HomeDepot";
+// import { ToolDeats } from "./HomeDepot";
 import { resolveImageUrl } from "../shared/imageHelpers";
 
-function Service({ services, tools }) {
+function Service({ services /* , tools */ }) {
   const serviceList = services?.services || [];
-  const toolList = tools?.tool || [];
+  // const toolList = tools?.tool || [];
 
   const [activeTab, setActiveTab] = useState("services");
   const [selectedService, setSelectedService] = useState(null);
-  const [selectedTool, setSelectedTool] = useState(null);
+  // const [selectedTool, setSelectedTool] = useState(null);
 
-  const isLoading =
-    activeTab === "services" ? services?.isLoading : tools?.isLoading;
+  const isLoading = services?.isLoading;
+  // const isLoading =
+  //   activeTab === "services" ? services?.isLoading : tools?.isLoading;
 
   return (
     <section
@@ -39,7 +40,8 @@ function Service({ services, tools }) {
               marginBottom: "0.4rem",
             }}
           >
-            Pros &amp; equipment for every project in
+            {/* Pros &amp; equipment for every project in */}
+            Trusted services for every project in
             <br />
             <span style={{ color: "#b61414" }}>Toronto &amp; the GTA.</span>
           </h2>
@@ -52,8 +54,9 @@ function Service({ services, tools }) {
               lineHeight: "1.6",
             }}
           >
-            Select a home service to tailor your project scope in seconds, or
-            browse our professional-grade tools available to rent.
+            Select a home service below to tailor your project scope and preferences in seconds.
+            {/* Select a home service to tailor your project scope in seconds, or
+            browse our professional-grade tools available to rent. */}
           </p>
         </div>
 
@@ -65,7 +68,7 @@ function Service({ services, tools }) {
           <div className="d-flex" style={{ gap: "clamp(24px, 6vw, 64px)" }}>
             {[
               { id: "services", label: "Services", icon: FaTools, count: serviceList.length },
-              { id: "tools", label: "Tool Rentals", icon: FaHammer, count: toolList.length },
+              /* { id: "tools", label: "Tool Rentals", icon: FaHammer, count: toolList.length }, */
             ].map((tab) => {
               const IconComp = tab.icon;
               const isActive = activeTab === tab.id;
@@ -224,118 +227,14 @@ function Service({ services, tools }) {
                   ))}
                 </Row>
               </motion.div>
-            ) : (
-              <motion.div
+            ) : null
+            /* Tool Rentals tab panel commented out:
+              (<motion.div
                 key="tools-grid"
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28 }}
-              >
-                <Row>
-                  {toolList.map((tool, index) => {
-                    const lowestPrice =
-                      Array.isArray(tool.prices) && tool.prices.length > 0
-                        ? Math.min(...tool.prices)
-                        : null;
-                    return (
-                      <Col
-                        lg={3}
-                        md={4}
-                        sm={6}
-                        xs={12}
-                        key={tool._id || index}
-                        className="mb-4"
-                      >
-                        <motion.div
-                          initial={{ opacity: 0, y: 20 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, amount: 0.15 }}
-                          transition={{ duration: 0.45, delay: (index % 4) * 0.06 }}
-                          className="service-photo-card"
-                          style={{ height: "255px", backgroundColor: "#f8fafc" }}
-                          onClick={() => setSelectedTool(tool)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setSelectedTool(tool);
-                            }
-                          }}
-                        >
-                          <img
-                            src={resolveImageUrl(tool.image)}
-                            alt={tool.name}
-                            className="service-photo-img"
-                            loading="lazy"
-                          />
-                          <div className="service-photo-scrim" />
-
-                          {lowestPrice !== null && (
-                            <div
-                              className="liquid-glass-badge"
-                              style={{
-                                position: "absolute",
-                                top: "12px",
-                                right: "12px",
-                                zIndex: 2,
-                                padding: "5px 11px",
-                                borderRadius: "999px",
-                                backgroundColor: "rgba(0, 8, 76, 0.72)",
-                                color: "#ffffff",
-                                fontSize: "0.78rem",
-                                fontWeight: "700",
-                              }}
-                            >
-                              From ${lowestPrice} CAD
-                            </div>
-                          )}
-
-                          <div
-                            style={{
-                              position: "absolute",
-                              left: "16px",
-                              right: "16px",
-                              bottom: "16px",
-                              zIndex: 2,
-                              display: "flex",
-                              alignItems: "flex-end",
-                              justifyContent: "space-between",
-                              gap: "8px",
-                            }}
-                          >
-                            <h5
-                              className="mb-0"
-                              style={{
-                                color: "#ffffff",
-                                fontWeight: "700",
-                                fontSize: "1.02rem",
-                                lineHeight: "1.3",
-                                textShadow: "0 2px 10px rgba(0,0,0,0.45)",
-                              }}
-                            >
-                              {tool.name}
-                            </h5>
-                            <span
-                              className="liquid-glass-badge d-inline-flex align-items-center justify-content-center flex-shrink-0"
-                              style={{
-                                width: "30px",
-                                height: "30px",
-                                borderRadius: "50%",
-                                color: "#ffffff",
-                              }}
-                            >
-                              <FaArrowRight size={11} />
-                            </span>
-                          </div>
-                        </motion.div>
-                      </Col>
-                    );
-                  })}
-                </Row>
-              </motion.div>
-            )}
+                ...
+              </motion.div>)
+            */
+            }
           </AnimatePresence>
         )}
       </Container>
@@ -351,14 +250,14 @@ function Service({ services, tools }) {
       </AnimatePresence>
 
       {/* Tool Rental Popup */}
-      <AnimatePresence>
+      {/* <AnimatePresence>
         {selectedTool && (
           <ToolDeats
             deats={selectedTool}
             handleHide={() => setSelectedTool(null)}
           />
         )}
-      </AnimatePresence>
+      </AnimatePresence> */}
     </section>
   );
 }

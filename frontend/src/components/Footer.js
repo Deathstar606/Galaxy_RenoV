@@ -223,7 +223,7 @@ function Footer() {
               style={{ fontSize: "0.92rem", gap: "8px" }}
             >
               <a
-                href="tel:4169976627"
+                href="tel:6479163225"
                 style={{
                   color: "#2d3748",
                   textDecoration: "none",
@@ -233,7 +233,7 @@ function Footer() {
                 className="d-flex align-items-center py-1"
               >
                 <FaPhone style={{ color: "#b61414", flexShrink: 0 }} />
-                <span>416 997 6627 / 647 606 2540</span>
+                <span>647-916-3225</span>
               </a>
               <a
                 href="mailto:solutionsgalaxyhome@gmail.com"

@@ -293,7 +293,8 @@ const HeroSec = ({ services }) => {
                 maxWidth: "480px",
               }}
             >
-              Expert home services &amp; pro-grade tool rentals across the GTA.
+              {/* Expert home services &amp; pro-grade tool rentals across the GTA. */}
+              Expert home services, repairs &amp; renovations across the GTA.
             </motion.p>
 
             {/* Transparent Liquid-Glass Search Bar + Regex Dropdown */}

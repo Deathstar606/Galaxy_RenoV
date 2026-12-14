@@ -579,7 +579,7 @@ const AppointmentForm = () => {
                 </p>
                 <div className="mt-4 pt-2 d-flex flex-column" style={{ gap: "12px" }}>
                   <a
-                    href="tel:4169976627"
+                    href="tel:6479163225"
                     style={{ color: "white", textDecoration: "none", gap: "14px" }}
                     className="d-flex align-items-center p-2 rounded"
                   >
@@ -602,7 +602,7 @@ const AppointmentForm = () => {
                         Call or Text
                       </div>
                       <div style={{ fontWeight: "700", fontSize: "1rem" }}>
-                        416 997 6627 / 647 606 2540
+                        647-916-3225
                       </div>
                     </div>
                   </a>
