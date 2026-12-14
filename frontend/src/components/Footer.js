@@ -108,7 +108,11 @@ function Footer() {
           <Col lg={2} md={6} xs={12} sm={6} className="mb-4 mb-lg-0 text-left">
             <h5
               className="font-weight-bold mb-3"
-              style={{ color: "#00084c", fontSize: "1.05rem", letterSpacing: "0.2px" }}
+              style={{
+                color: "#00084c",
+                fontSize: "1.05rem",
+                letterSpacing: "0.2px",
+              }}
             >
               Quick Links
             </h5>
@@ -116,23 +120,31 @@ function Footer() {
               <li className="mb-2">
                 <Link
                   to="/home"
-                  style={{ color: "#334155", textDecoration: "none", fontWeight: "500" }}
+                  style={{
+                    color: "#334155",
+                    textDecoration: "none",
+                    fontWeight: "500",
+                  }}
                 >
                   Home
                 </Link>
               </li>
-              <li className="mb-2">
+              {/*               <li className="mb-2">
                 <Link
                   to="/home/homed"
                   style={{ color: "#334155", textDecoration: "none", fontWeight: "500" }}
                 >
                   Tool Rental
                 </Link>
-              </li>
+              </li> */}
               <li className="mb-2">
                 <Link
                   to="/home/aboutus"
-                  style={{ color: "#334155", textDecoration: "none", fontWeight: "500" }}
+                  style={{
+                    color: "#334155",
+                    textDecoration: "none",
+                    fontWeight: "500",
+                  }}
                 >
                   About Us
                 </Link>
@@ -140,7 +152,11 @@ function Footer() {
               <li className="mb-2">
                 <Link
                   to="/home/contactus"
-                  style={{ color: "#334155", textDecoration: "none", fontWeight: "500" }}
+                  style={{
+                    color: "#334155",
+                    textDecoration: "none",
+                    fontWeight: "500",
+                  }}
                 >
                   Book Service
                 </Link>
@@ -148,7 +164,11 @@ function Footer() {
               <li className="mb-2">
                 <Link
                   to="/home/clientdash"
-                  style={{ color: "#334155", textDecoration: "none", fontWeight: "500" }}
+                  style={{
+                    color: "#334155",
+                    textDecoration: "none",
+                    fontWeight: "500",
+                  }}
                 >
                   Track Order
                 </Link>
@@ -160,7 +180,11 @@ function Footer() {
           <Col lg={3} md={6} xs={12} sm={6} className="mb-4 mb-lg-0 text-left">
             <h5
               className="font-weight-bold mb-3"
-              style={{ color: "#00084c", fontSize: "1.05rem", letterSpacing: "0.2px" }}
+              style={{
+                color: "#00084c",
+                fontSize: "1.05rem",
+                letterSpacing: "0.2px",
+              }}
             >
               Service Area & Hours
             </h5>
