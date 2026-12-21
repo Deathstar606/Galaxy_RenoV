@@ -69,6 +69,14 @@ const Main = (props) => {
     }
   }, [fetchServices, fetcTools, fetchReservations, fetchContacts]);
 
+  useEffect(() => {
+    if (typeof window.gtag === "function") {
+      window.gtag("config", "AW-18643109810", {
+        page_path: location.pathname + location.search + location.hash,
+      });
+    }
+  }, [location.pathname, location.search, location.hash]);
+
   if (props.services && props.tools) {
     return (
       <div>

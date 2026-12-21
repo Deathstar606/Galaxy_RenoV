@@ -126,30 +126,11 @@ const Navbar = () => {
             }}
           >
             <span
-              className="galaxy-logo-badge"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: isOverHero
-                  ? "rgba(255, 255, 255, 0.6)"
-                  : "transparent",
-                backdropFilter: isOverHero
-                  ? "blur(14px) saturate(160%)"
-                  : "none",
-                WebkitBackdropFilter: isOverHero
-                  ? "blur(14px) saturate(160%)"
-                  : "none",
-                border: isOverHero
-                  ? "1px solid rgba(255, 255, 255, 0.72)"
-                  : "1px solid transparent",
-                borderRadius: isOverHero ? "14px" : "8px",
-                padding: isOverHero ? undefined : "2px 4px",
-                boxShadow: isOverHero
-                  ? "0 8px 24px rgba(0, 8, 76, 0.24)"
-                  : "none",
-                transition: "all 0.25s ease",
-              }}
+              className={`galaxy-logo-badge ${
+                isOverHero
+                  ? "galaxy-logo-badge--hero"
+                  : "galaxy-logo-badge--scrolled"
+              }`}
             >
               <img
                 src={companyLogo}
