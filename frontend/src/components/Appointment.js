@@ -149,6 +149,12 @@ const AppointmentForm = () => {
         },
       });
 
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "conversion", {
+          send_to: "AW-18643109810/NVJUCJWXmNIdELKP3blF",
+        });
+      }
+
       setStatusBanner({
         type: "success",
         text: "Your appointment request has been submitted! Our team will respond shortly.",
